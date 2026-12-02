@@ -1,0 +1,13 @@
+Passando ao terceiro e último modelo, o SVR.
+
+Antes da parte de regressão, vale explicar de onde ele vem: o SVM (Support Vector Machine) foi proposto por Boser, Guyon e Vapnik em 1992, na AT\&T Bell Labs, como um classificador.
+
+A ideia central: dado um conjunto de pontos de duas classes, existem infinitas retas que os separam,
+
+e o SVM escolhe a que fica mais longe possível dos pontos mais próximos de cada classe — a margem máxima.
+
+Só esses pontos mais próximos, os support vectors, definem essa fronteira, todos os outros poderiam ser removidos sem mudar o resultado.
+
+Esse mesmo princípio foi depois estendido para regressão, o SVR: em vez de separar duas classes, o SVR ajusta uma função com uma faixa de tolerância ao redor dela.
+
+NO entanto só os pontos que ficam fora dessa faixa entram como support vectors e pesam na função final.

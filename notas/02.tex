@@ -1,0 +1,9 @@
+Antes de entrar na parte prática, vale explicar rapidamente a ideia central do artigo que este trabalho adapta.
+
+Eles queriam um modelo para prever o retorno esperado em excesso de um ativo i, no mês t+1,
+
+condicional às suas características z no mês t,
+
+Essa função g* é única — compartilhada por todos os ativos e períodos — ela é estimada por machine learning. No artigo original, esse vetor z tem 94 variáveis — momentum, valor, tamanho, risco, liquidez, entre outras.
+
+A metodologia do artigo compara métodos como — regressão linear, árvores, redes neurais, modelos linerares generalizados — todos prevendo o retorno mensal de cerca de 30 mil ações americanas, entre 1957 e 2016, A conclusão dos autores: métodos não-lineares, sobretudo redes neurais, superam consistentemente a regressão linear — mesmo com R² mensal pequeno, da ordem de 0,4\% a 0,8\% para ações individuais, o que já é esperado num mercado quase eficiente. É esse protocolo de comparação — mais do que qualquer modelo específico — que este trabalho tenta replicar para a B3, a partir do próximo slide.

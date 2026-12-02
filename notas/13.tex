@@ -1,0 +1,11 @@
+Testei cinco arquiteturas diferentes, seguindo a mesma lógica do artigo original: uma pirâmide geométrica, sempre começando em 32 neurônios e caindo pela metade a cada camada —
+
+Começando com a NN1, só uma camada de 32, até NN5, com cinco camadas até chegar em 2.
+
+Segundo os autores Mais camadas dão mais capacidade, mas também mais risco de decorar o treino em vez de generalizar.
+
+O Optuna calibra exatamente 4 hiperparâmetros do solver SGD
+
+cada uma das 5 arquiteturas recebe sua própria busca de 50 tentativas, minimizando o erro de validação,
+
+e só a arquitetura vencedora de cada grupo é reavaliada no teste. No total: 5 arquiteturas × 12 grupos × 50 tentativas = 3.000 treinos de MLP.

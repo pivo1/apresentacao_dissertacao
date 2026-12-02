@@ -1,0 +1,13 @@
+A função de custo do SVR tem dois, e é o equilíbrio entre eles que define o modelo.
+
+O primeiro, ½‖w‖² , quer achatar a função: w é o vetor de pesos, o equivalente ao β da regressão linear,
+
+e pesos menores dão uma curva mais suave, menos propensa a overfitting.
+
+O segundo soma as folgas ξ — o quanto cada ponto ultrapassou o tubo ε que mostrei no slide anterior, para cima ou para baixo.
+
+Ponto que ficou dentro do tubo tem folga zero e simplesmente não entra nessa soma.
+
+C grande torna caro deixar pontos fora do tubo, então o modelo se contorce para acomodá-los
+
+C pequeno torna barato errar, e o modelo prefere ficar suave
