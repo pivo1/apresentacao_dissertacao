@@ -40,7 +40,7 @@
 \title{Empirical Asset Pricing via Machine Learning}
 \subtitle{}
 \author{Pedro Ivo}
-\institute{Gu, Kelly e Xiu (2020) --- Adaptado ao Mercado Brasileiro (regressão linear, MLP e SVR)}
+\institute{Adaptado ao Mercado Brasileiro (regressão linear, MLP e SVR)}
 \date{Agosto de 2026}
 
 \begin{document}
@@ -57,6 +57,33 @@
 
 % =========================================================================
 \section{Introdução}
+
+\begin{frame}{O que prever: preço, retorno ou prêmio de risco?}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+  \formula{Preço $P_t$ $\;\to\;$ Retorno $r_{t+1}$ $\;\to\;$ Prêmio de risco $Y_{t+1}$}
+  \vspace{6pt}\scriptsize
+  \bolinha{1}\; \destaque{Preço}\par
+  O nível do preço não é estacionário: tem tendência e não volta a uma média. Prever \textit{``o preço de amanhã''} parece fácil, pois $P_{t+1}\approx P_t$ já acerta quase tudo --- mas isso é inércia, não previsão.\par
+  \realce{Um R$^2$ alto sobre preços não indica nenhum poder preditivo.}\par\medskip
+  \bolinha{2}\; \destaque{Retorno}\par
+  $r_{t+1}=P_{t+1}/P_t-1$ mede só a \textit{variação} percentual do preço. É aproximadamente estacionário e está na mesma escala para qualquer ativo --- o que permite empilhar ações de preços e setores diferentes em um único modelo.\par\medskip
+  \bolinha{3}\; \destaque{Prêmio de risco (retorno em excesso)}\par
+  $Y_{t+1}=r_{t+1}-\mathrm{CDI}_{t+1}$ retira a parte que o investidor receberia sem assumir risco. Sobra a remuneração pelo risco de estar em ações --- exatamente o que a teoria de apreçamento de ativos busca explicar.
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{block}{Por que não prever o preço}
+    Se o preço seguisse um passeio aleatório, $P_{t+1}=P_t+\varepsilon_{t+1}$, o melhor palpite seria o preço de hoje. Todo o ganho do modelo precisa vir de $\varepsilon$ --- ou seja, \textbf{da variação, que é o próprio retorno}. Prever o retorno remove a parte trivial do problema e deixa só a parte informativa.
+  \end{block}
+  \begin{block}{Por que o excesso sobre o CDI}
+    Os juros mudam ao longo do tempo (a Selic oscilou fortemente na amostra). Sem descontá-los, o modelo aprenderia o nível da taxa de juros em vez de diferenças entre ações. Subtrair o CDI isola o que é específico do ativo.
+  \end{block}
+  \begin{block}{Escolha da literatura}
+    Gu, Kelly e Xiu (2020) usam como alvo o retorno mensal em excesso da taxa livre de risco, o mesmo desenho adotado aqui, com o CDI no lugar do T-bill.
+  \end{block}
+\end{column}
+\end{columns}
+\end{frame}
 
 \begin{frame}{Ideia central do artigo original}
 \begin{columns}[T]
@@ -99,6 +126,27 @@
   \end{block}
   \begin{block}{Comparação entre modelos}
     Os três modelos são comparados no mesmo painel, com as mesmas datas de treino, validação e teste. \textbf{É uma boa forma de saber se um modelo mais complexo (MLP, SVR) realmente generaliza melhor do que a regressão linear.}
+  \end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Fonte de dados}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+  \formula{Duas fontes públicas, ambas diárias}
+  \vspace{6pt}\footnotesize
+  \bolinha{1}\; \destaque{Preços e volumes --- Yahoo Finance}\par
+  Cotações diárias \textbf{ajustadas} (dividendos, JCP e splits já incorporados) das ações ON/PN da B3. Delas saem o retorno do ativo, as features de momentum, reversão e volatilidade e o volume financeiro usado no filtro de liquidez.\par\medskip
+  \bolinha{2}\; \destaque{CDI --- Banco Central do Brasil}\par
+  Série diária obtida pelo Sistema Gerenciador de Séries Temporais (SGS) do Banco Central. É a taxa livre de risco descontada do retorno para formar o prêmio de risco.
+\end{column}
+\begin{column}{0.49\textwidth}
+  \begin{block}{Amostra}
+    426 tickers de ações ON/PN da B3 no total; após o filtro de liquidez (próximo slide), cerca de 120 ativos elegíveis por mês e 186 distintos em toda a amostra. A amostra parte de jun/2019.
+  \end{block}
+  \begin{block}{Limitação conhecida}
+    O Yahoo Finance é uma fonte gratuita e não oficial: no período 2016--2019 a cobertura teve quedas periódicas, o que motivou iniciar a amostra em 2019. Por isso a qualidade e a cobertura dos dados são checadas antes da modelagem.
   \end{block}
 \end{column}
 \end{columns}
@@ -178,7 +226,7 @@
     \realce{Empilhar os dados aumenta o tamanho da amostra e estabiliza a estimativa dos coeficientes.}
   \end{block}
   \begin{block}{Teste do Modelo Geral vs Modelo Setorial}
-    Comparamos o modelo geral com 11 modelos treinados só com os ativos de cada setor (mesmas datas de treino/validação/teste). \textbf{Na regressão linear, o modelo geral venceu praticamente todos os modelos setoriais.} Isso mostra que empilhar os dados e aumentar a amostra ajuda mais do que especializar por setor.
+    Comparamos o modelo geral com 11 modelos treinados só com os ativos de cada setor (mesmas datas de treino/validação/teste). \textbf{A pergunta é se empilhar os dados e aumentar a amostra ajuda mais do que especializar por setor.}
   \end{block}
 \end{column}
 \end{columns}
@@ -243,17 +291,17 @@
 \begin{frame}{Etapa 3 --- prêmio de risco sobre o CDI}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
-  \formula{retorno $= \ln(P_{t+1} / P_t)$\par\smallskip Y = retorno $-$ CDI mensal}
+  \formula{retorno $= P_{t+1} / P_t - 1$\par\smallskip Y = retorno $-$ CDI mensal}
   \vspace{6pt}\footnotesize
-  \destaque{retorno} --- log-retorno mensal do preço ajustado do ativo (dividendos, JCP e splits já incorporados).\par\smallskip
-  \destaque{CDI mensal} --- $\sum_d \ln(1+\mathrm{CDI}_d)$, a soma dos log-CDI diários do mês --- composição em log, não soma simples.\par\smallskip
+  \destaque{retorno} --- retorno simples mensal do preço ajustado do ativo (dividendos, JCP e splits já incorporados).\par\smallskip
+  \destaque{CDI mensal} --- $\prod_d (1+\mathrm{CDI}_d) - 1$, o CDI diário capitalizado ao longo dos dias de pregão do mês.\par\smallskip
   \destaque{Y (prêmio de risco)} --- retorno do ativo menos CDI do mesmo mês --- o alvo que os três modelos tentam prever.\par\smallskip
   \destaque{por que CDI} --- mesmo papel do T-bill no artigo original: a taxa livre de risco de referência no Brasil.
 \end{column}
 \begin{column}{0.47\textwidth}
   \begin{block}{Como o CDI mensal é calculado}
-    A série diária vem da API do Banco Central. Para ficar na mesma unidade do retorno do ativo (também um log-retorno), componho o CDI diário em log e somo sobre os dias de pregão do mês.
-    \[\mathrm{CDI}_{\text{mensal}} = \textstyle\sum_d \ln(1+\mathrm{CDI}_d)\]
+    A série diária vem da API do Banco Central. Para ficar na mesma unidade do retorno do ativo (também um retorno simples), capitalizo o CDI diário sobre os dias de pregão do mês.
+    \[\mathrm{CDI}_{\text{mensal}} = \textstyle\prod_d (1+\mathrm{CDI}_d) - 1\]
   \end{block}
 \end{column}
 \end{columns}
@@ -288,29 +336,6 @@
 \end{column}
 \end{columns}
 \note{\tiny\input{notas/11}}
-\end{frame}
-
-\begin{frame}{Resultados no teste: geral vs. setorial}\label{f:geralsetor}
-{\tiny Regressão linear, mesmas datas de treino/validação/teste para os 12 modelos. A linha em destaque é o modelo geral avaliado no conjunto de teste completo; as linhas abaixo reavaliam esse MESMO modelo geral e o modelo setorial, cada um só nas observações de teste daquele setor.\par}
-\vspace{2pt}\centering\tiny\renewcommand{\arraystretch}{1.12}
-\rowcolors{3}{white}{dexpiBlueLight}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
-\linhacab \celcab{SETOR} & \celcab{N} & \celcab{R$^2$ GERAL} & \celcab{R$^2$ SETORIAL} & \celcab{RMSE GERAL} & \celcab{RMSE SETORIAL} & \celcab{MELHOR}\\
-\linhasel \bfseries Geral --- teste completo (todos os setores) & \bfseries 186 & \multicolumn{2}{c}{\bfseries R$^2$ = 0.0141} & \multicolumn{2}{c}{\bfseries RMSE = 0.1389} & ---\\
-Industrials & 40 & \valpos{0.0371} & 0.0251 & 0.2202 & 0.2216 & \valpos{Geral}\\
-Consumer Cyclical & 28 & \valpos{-0.0395} & -0.0455 & 0.1167 & 0.1171 & \valpos{Geral}\\
-Real Estate & 20 & \valpos{-0.0349} & -0.1710 & 0.1196 & 0.1272 & \valpos{Geral}\\
-Basic Materials & 19 & \valpos{-0.0034} & -0.0077 & 0.1173 & 0.1176 & \valpos{Geral}\\
-Financial Services & 16 & \valpos{-0.0139} & -0.0462 & 0.1052 & 0.1069 & \valpos{Geral}\\
-Utilities & 15 & \valpos{-0.0002} & -0.0414 & 0.0928 & 0.0947 & \valpos{Geral}\\
-Consumer Defensive & 15 & \valpos{-0.0317} & -0.0456 & 0.1148 & 0.1156 & \valpos{Geral}\\
-Healthcare & 13 & -0.0296 & \textcolor{orange!80!black}{\bfseries -0.0036} & 0.1801 & 0.1778 & \textcolor{orange!80!black}{\bfseries Setorial}\\
-Energy & 8 & \valpos{0.0395} & -0.0125 & 0.1059 & 0.1088 & \valpos{Geral}\\
-Communication Services & 7 & \valpos{-0.0433} & -0.8276 & 0.1022 & 0.1353 & \valpos{Geral}\\
-Technology & 4 & \valpos{-0.0730} & -0.2392 & 0.0996 & 0.1071 & \valpos{Geral}\\ \bottomrule
-\end{tabular*}\par
-\vspace{2pt}\raggedright
-\destaque{Modelo geral venceu em R$^2$ em 10 dos 11 setores (91\%).} \textit{R$^2$ negativo é comum ao prever prêmio de risco mensal (ruído domina o sinal) --- a comparação relevante aqui é relativa: geral vs. setorial, não o nível absoluto.}
 \end{frame}
 
 \begin{frame}{MLP calibrado: arquiteturas NN1-NN5 (SGD) via Optuna}
@@ -382,59 +407,13 @@ Technology & 4 & \valpos{-0.0730} & -0.2392 & 0.0996 & 0.1071 & \valpos{Geral}\\
   \end{block}
   \begin{block}{Como os dados foram usados}
     \tiny
-    Mesmo painel do modelo linear (slides \pageref{f:universo}--\pageref{f:geralsetor}): elegibilidade calculada a partir de jun/2019, mas as 8 features só ficam completas a partir de jun/2020 --- o chmom exige até 12 meses de histórico contínuo do ativo antes de existir, então jun/2019-mai/2020 vira período de aquecimento e é descartado.\par\smallskip
+    Mesmo painel do modelo linear (slides \pageref{f:universo}--\pageref{f:linear}): elegibilidade calculada a partir de jun/2019, mas as 8 features só ficam completas a partir de jun/2020 --- o chmom exige até 12 meses de histórico contínuo do ativo antes de existir, então jun/2019-mai/2020 vira período de aquecimento e é descartado.\par\smallskip
     \textbf{Treino:} jun/2020-fev/2024 \quad \textbf{Validação:} mar/2024-mai/2025 \quad \textbf{Teste:} jun/2025-jul/2026 --- as mesmas datas de corte da regressão linear, e as mesmas em todos os 12 grupos (geral + 11 setores), pra manter a comparação justa.\par\smallskip
     Cada feature (e o alvo) é padronizada (StandardScaler, média 0 / desvio 1) antes de entrar na rede --- o gradiente descendente é sensível à escala das variáveis, diferente do OLS.
   \end{block}
 \end{column}
 \end{columns}
 \note{\tiny\input{notas/15}}
-\end{frame}
-
-\begin{frame}{Hiperparâmetros calibrados: o valor escolhido em cada grupo}
-{\tiny Os 4 hiperparâmetros da seção anterior (alpha, learning\_rate\_init, learning\_rate, momentum) recebem um valor diferente por grupo --- o Optuna encontrou combinações bem distintas dependendo do setor.\par}
-\vspace{2pt}\centering\tiny\renewcommand{\arraystretch}{1.12}
-\rowcolors{3}{white}{dexpiBlueLight}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
-\linhacab \celcab{SETOR} & \celcab{MELHOR NN} & \celcab{ALPHA} & \celcab{LEARNING\_RATE\_INIT} & \celcab{SCHEDULE} & \celcab{MOMENTUM}\\
-\linhasel \bfseries GERAL (todos os setores) & NN2 & 0.2324 & 0.0442 & invscaling & 0.775\\
-Basic Materials & NN3 & 1.10e-5 & 1.03e-4 & adaptive & 0.344\\
-Communication Services & NN4 & 0.0500 & 1.03e-4 & adaptive & 0.958\\
-Consumer Cyclical & NN5 & 2.78e-4 & 0.0022 & adaptive & 0.634\\
-Consumer Defensive & NN1 & 0.2063 & 0.0010 & constant & 0.989\\
-Energy & NN2 & 0.1718 & 0.0090 & invscaling & 0.785\\
-Financial Services & NN5 & 0.0098 & 0.0583 & invscaling & 0.322\\
-Healthcare & NN1 & 0.4431 & 0.0825 & adaptive & 0.391\\
-Industrials & NN3 & 0.9510 & 0.0028 & adaptive & 0.656\\
-Real Estate & NN5 & 0.0037 & 0.0014 & adaptive & 0.656\\
-Technology & NN4 & 0.0500 & 1.03e-4 & adaptive & 0.958\\
-Utilities & NN5 & 0.4415 & 0.0743 & constant & 0.967\\ \bottomrule
-\end{tabular*}\par
-\vspace{2pt}\raggedright
-\legenda{Não há um padrão único vencedor: alpha varia de 1.10e-5 a 0.95 (quase cinco ordens de grandeza), e o schedule se divide entre 7 adaptive, 3 invscaling, 2 constant --- cada setor pede uma combinação diferente. Com o universo setorial completo (186 ativos), a arquitetura vencedora também se espalha: NN5 em 4 grupos, e NN1 a NN4 em 2 cada.}
-\end{frame}
-
-\begin{frame}{Resultados: MLP calibrado vs. MLP sem tuning}
-{\tiny Mesma arquitetura fixa (32,16), SGD com hiperparâmetros default do scikit-learn (sem calibração), é o ponto de partida --- mesmo otimizador da versão calibrada, pra isolar o efeito só da calibração. A tabela compara isso com a melhor NNk calibrada por Optuna em cada grupo, ambas treinadas só com os dados do próprio grupo e avaliadas no mesmo teste.\par}
-\vspace{1pt}\centering\tiny\renewcommand{\arraystretch}{1.05}
-\rowcolors{3}{white}{dexpiBlueLight}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
-\linhacab \celcab{SETOR} & \celcab{N} & \celcab{MELHOR NN} & \celcab{R$^2$ TESTE (calibrado)} & \celcab{R$^2$ TESTE (sem tuning)} & \celcab{DIFERENÇA ($\Delta$)}\\
-\linhasel \bfseries GERAL (todos os setores) & 186 & NN2 & \valpos{0.0110} & -0.0475 & \valpos{+0.0584}\\
-Basic Materials & 19 & NN3 & -0.1227 & \valpos{0.0214} & \valneg{-0.1441}\\
-Communication Services & 7 & NN4 & \valpos{-0.1578} & -0.5801 & \valpos{+0.4222}\\
-Consumer Cyclical & 28 & NN5 & -0.2857 & \valpos{-0.0289} & \valneg{-0.2568}\\
-Consumer Defensive & 15 & NN1 & -0.3440 & \valpos{-0.0778} & \valneg{-0.2662}\\
-Energy & 8 & NN2 & -0.1121 & \valpos{-0.0473} & \valneg{-0.0648}\\
-Financial Services & 16 & NN5 & \valpos{0.0139} & -0.3943 & \valpos{+0.4082}\\
-Healthcare & 13 & NN1 & -0.1700 & \valpos{-0.1070} & \valneg{-0.0630}\\
-Industrials & 40 & NN3 & \valpos{0.0121} & -0.1445 & \valpos{+0.1566}\\
-Real Estate & 20 & NN5 & \valpos{-0.0463} & -0.1121 & \valpos{+0.0658}\\
-Technology & 4 & NN4 & -0.0115 & \valpos{0.0835} & \valneg{-0.0949}\\
-Utilities & 15 & NN5 & \valpos{-0.0722} & -0.1937 & \valpos{+0.1215}\\ \bottomrule
-\end{tabular*}\par
-\vspace{1pt}\raggedright
-\destaque{R$^2$ médio no teste (11 setores): -0.1437 (sem tuning) $\to$ -0.1178 (calibradas) --- melhora na média, mas longe de uniforme: a calibração ajudou em 5 dos 11 setores (destaque azul) e piorou em 6 (destaque vermelho).} \textit{No grupo geral --- o modelo principal da tese --- a calibração leva o R$^2$ de -0.0475 para +0.0110 (+0.0584), que é o resultado que sustenta o uso de Optuna. Nos setores, com 4 a 40 ativos e 14 meses de teste, a arquitetura escolhida pela validação nem sempre generaliza melhor que uma rede simples não calibrada --- o mesmo padrão de instabilidade em grupos pequenos visto no SVR e na comparação de kernels.}
 \end{frame}
 
 \begin{frame}{SVM: a ideia por trás do SVR}
@@ -519,97 +498,26 @@ Utilities & 15 & NN5 & \valpos{-0.0722} & -0.1937 & \valpos{+0.1215}\\ \bottomru
 \note{\tiny\input{notas/21}}
 \end{frame}
 
-\begin{frame}{SVR calibrado: hiperparâmetros por grupo}
-{\tiny Kernel RBF fixo; C, epsilon e gamma calibrados via Optuna (50 tentativas, TPE) por grupo, minimizando o MSE de validação --- mesmo protocolo usado no MLP.\par}
-\vspace{3pt}\centering\tiny\renewcommand{\arraystretch}{1.15}
-\rowcolors{3}{white}{dexpiBlueLight}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
-\linhacab \celcab{SETOR} & \celcab{N} & \celcab{C} & \celcab{EPSILON} & \celcab{GAMMA}\\
-\linhasel \bfseries GERAL (todos os setores) & 186 & 0.6756 & 0.0020 & 0.0062\\
-Basic Materials & 19 & 0.0100 & 0.0329 & 3.5571\\
-Communication Services & 7 & 0.2500 & 0.0638 & 0.0022\\
-Consumer Cyclical & 28 & 35.0230 & 0.1445 & 0.0025\\
-Consumer Defensive & 15 & 24.6816 & 4.06e-4 & 6.3404\\
-Energy & 8 & 0.0028 & 0.9817 & 2.4215\\
-Financial Services & 16 & 0.6726 & 8.19e-4 & 0.0021\\
-Healthcare & 13 & 18.9126 & 1.00e-4 & 0.0430\\
-Industrials & 40 & 3.1850 & 0.0575 & 0.0026\\
-Real Estate & 20 & 0.0043 & 3.77e-4 & 0.0282\\
-Technology & 4 & 0.2312 & 3.20e-4 & 0.0503\\
-Utilities & 15 & 87.2627 & 0.0041 & 0.0070\\ \bottomrule
-\end{tabular*}\par
-\vspace{3pt}\raggedright
-\legenda{C varia mais de quatro ordens de grandeza (0.003 a 87.3) e gamma varia ainda mais (0.0021 a 6.34) --- evidência de que cada setor pede uma superfície de decisão bem diferente, sem um padrão único vencedor.}
-\end{frame}
-
-\begin{frame}{Resultados: SVR calibrado vs. SVR sem tuning}
-{\tiny SVR default (kernel RBF, C=1, epsilon=0.1, gamma=`scale' do scikit-learn, sem calibração) é o ponto de partida --- mesmo kernel da versão calibrada, pra isolar o efeito só da calibração. A tabela compara isso com C/epsilon/gamma calibrados por Optuna em cada grupo, ambos treinados só com os dados do próprio grupo e avaliados no mesmo teste.\par}
-\vspace{1pt}\centering\tiny\renewcommand{\arraystretch}{1.05}
-\rowcolors{3}{white}{dexpiBlueLight}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
-\linhacab \celcab{SETOR} & \celcab{N} & \celcab{R$^2$ TESTE (calibrado)} & \celcab{R$^2$ TESTE (sem tuning)} & \celcab{DIFERENÇA ($\Delta$)}\\
-\linhasel \bfseries GERAL (todos os setores) & 186 & \valpos{0.0156} & -0.0111 & \valpos{+0.0267}\\
-Basic Materials & 19 & \valpos{-0.0007} & -0.0717 & \valpos{+0.0710}\\
-Communication Services & 7 & \valpos{-0.0356} & -0.1895 & \valpos{+0.1538}\\
-Consumer Cyclical & 28 & \valpos{-0.0888} & -0.1666 & \valpos{+0.0778}\\
-Consumer Defensive & 15 & \valpos{-0.0246} & -0.1265 & \valpos{+0.1019}\\
-Energy & 8 & \valpos{-0.0014} & -0.0104 & \valpos{+0.0090}\\
-Financial Services & 16 & \valpos{-0.0263} & -0.0795 & \valpos{+0.0531}\\
-Healthcare & 13 & -0.3674 & \valpos{-0.0973} & \valneg{-0.2701}\\
-Industrials & 40 & \valpos{0.0535} & -0.0120 & \valpos{+0.0655}\\
-Real Estate & 20 & \valpos{-0.0082} & -0.0802 & \valpos{+0.0719}\\
-Technology & 4 & -0.1480 & \valpos{-0.0167} & \valneg{-0.1313}\\
-Utilities & 15 & -0.3736 & \valpos{-0.1070} & \valneg{-0.2666}\\ \bottomrule
-\end{tabular*}\par
-\vspace{1pt}\raggedright
-\destaque{R$^2$ médio no teste (11 setores): -0.0870 (sem tuning) $\to$ -0.0928 (calibrado) --- a calibração ajudou em 8 dos 11 setores (destaque azul) e atrapalhou em 3 (destaque vermelho).} \textit{No grupo geral, a calibração levou o R$^2$ de -0.0111 (sem tuning) para +0.0156 (calibrado) --- a mesma direção de melhora vista no MLP. Com o universo setorial agora completo (186 ativos, sem o viés de sobrevivência da versão anterior), a média dos setores é puxada para baixo por Healthcare e Utilities, os dois grupos onde a busca escolheu hiperparâmetros que não generalizaram.}
-\end{frame}
-
-\begin{frame}{Por que RBF: comparação com poly e sigmoid}
-\begin{columns}[T]
-\begin{column}{0.42\textwidth}
-  {\scriptsize\color{black!60}\bfseries R$^2$ NO TESTE --- GRUPO GERAL\par}\medskip
-  \centering\renewcommand{\arraystretch}{1.6}
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ccc@{}}
-    \linhacab \celcab{RBF} & \celcab{Poly} & \celcab{Sigmoid}\\
-    \linhasel\large\bfseries 0.0156 & \cellcolor{white}\large 0.0129 & \cellcolor{white}\large 0.0090\\ \bottomrule
-  \end{tabular*}
-\end{column}
-\begin{column}{0.55\textwidth}
-  \formula{$K(X_i, X) = \exp(-\gamma\Vert X_i - X\Vert^2)$}
-  \begin{block}{Como o RBF funciona}
-    O kernel RBF mede ``similaridade'' entre dois pontos como uma função da distância euclidiana entre eles: pontos idênticos dão $K = 1$, e $K$ cai exponencialmente à medida que os pontos se afastam --- sem nunca chegar exatamente a zero.\par\smallskip
-    \textbf{Hipótese para o RBF ser melhor:}\par
-    o RBF consegue aproximar qualquer função suave sem que se precise assumir de antemão qual ``forma'' a relação entre as features e o prêmio de risco deveria ter. É por isso que costuma ser o kernel default do SVM/SVR: exige menos suposições sobre os dados.
-  \end{block}
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Importância das features: regressão vs. MLP vs. SVR}
-{\tiny Leave-one-feature-out (drop-column importance): retreina o mesmo modelo --- já calibrado, mesmos hiperparâmetros --- removendo uma feature de cada vez, e mede a queda de R$^2$ no teste ($\Delta$ R$^2$). Quanto maior o $\Delta$ R$^2$, mais a feature ajuda; valores negativos indicam que removê-la até melhorou o modelo. Grupo GERAL, MLP e SVR já calibrados via Optuna (NN2 e kernel RBF, respectivamente).\par}
-\vspace{3pt}\centering\scriptsize\renewcommand{\arraystretch}{1.15}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}>{\ttfamily}lccc@{}}
-\linhacab \celcab{FEATURE} & \celcab{$\Delta$ R$^2$ --- LINEAR} & \celcab{$\Delta$ R$^2$ --- MLP} & \celcab{$\Delta$ R$^2$ --- SVR}\\
-\linhasel retvol & \valpos{+0.0031} & \valpos{+0.0165} & \valpos{+0.0126}\\
-\linhasel chmom & \valpos{+0.0042} & \valpos{+0.0207} & \valpos{+0.0025}\\
-maxret & \valneg{-0.0010} & +0.0133 & +0.0056\\
-momentum\_6m & +0.0053 & +0.0065 & +0.0025\\
-reversao\_1m & +0.0009 & +0.0065 & +0.0041\\
-momentum\_12m & +0.0016 & +0.0096 & +0.0003\\
-dolvol & \valneg{-0.0007} & +0.0013 & \valneg{-0.0006}\\
-\rowcolor{dexpiRedLight} momentum\_3m & \valneg{-0.0095} & \valneg{-0.0016} & \valneg{-0.0104}\\ \bottomrule
-\end{tabular*}\par
-\vspace{3pt}\raggedright\tiny
-\destaque{retvol e chmom (destaque azul) são as features mais consistentes: ajudam nos três modelos, e ajudam muito mais nos não-lineares (MLP e SVR) do que na regressão --- sinal de que a relação entre volatilidade/mudança de momentum e o prêmio de risco futuro é não-linear.} \textit{momentum\_3m (destaque vermelho) piora o resultado nos três modelos --- é a única feature onde os três algoritmos concordam que removê-la ajudaria, candidata natural a sair do conjunto.}
-\end{frame}
-
 \begin{frame}[plain]
   \begin{center}
     {\color{dexpiBlue}\Huge\bfseries Obrigado}\par\bigskip
     {\color{dexpiBlue}Pedro Ivo --- Escola Politécnica, UFRJ}\par\bigskip\bigskip
     \includegraphics[width=0.45\textwidth]{img/dexpi_logo.png}
   \end{center}
+\end{frame}
+
+% =========================================================================
+\section{Referências}
+
+\newcommand{\refer}[1]{\hangindent=1.2em\hangafter=1 #1\par\medskip}
+
+\begin{frame}{Referências}
+\footnotesize
+\refer{\destaque{Gu, S.; Kelly, B.; Xiu, D.} (2020). Empirical Asset Pricing via Machine Learning. \textit{The Review of Financial Studies}, 33(5), 2223--2273.}
+\refer{\destaque{Boser, B. E.; Guyon, I. M.; Vapnik, V. N.} (1992). A Training Algorithm for Optimal Margin Classifiers. In: \textit{Proceedings of the 5th Annual Workshop on Computational Learning Theory (COLT)}, 144--152.}
+\refer{\destaque{Drucker, H.; Burges, C. J. C.; Kaufman, L.; Smola, A.; Vapnik, V.} (1997). Support Vector Regression Machines. In: \textit{Advances in Neural Information Processing Systems 9 (NIPS)}, 155--161.}
+\refer{\destaque{Akiba, T.; Sano, S.; Yanase, T.; Ohta, T.; Koyama, M.} (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. In: \textit{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, 2623--2631.}
+\refer{\destaque{Pedregosa, F. et al.} (2011). Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research}, 12, 2825--2830.}
 \end{frame}
 
 \end{document}
