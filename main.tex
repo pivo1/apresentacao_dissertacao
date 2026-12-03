@@ -642,6 +642,156 @@
 \end{block}
 \end{frame}
 
+\begin{frame}{Por setor: Árvore e floresta --- validação}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE SUAVE}} & \multicolumn{2}{c}{\celcab{FLORESTA SUAVE}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 113 & $-0{,}043$ & \valpos{$-0{,}033$} & $-0{,}042$ & \valpos{$-0{,}032$}\\
+  Communication Services & 28 & $-0{,}026$ & \valpos{$-0{,}014$} & \valpos{$-0{,}012$} & $-0{,}013$\\
+  Consumer Cyclical & 161 & $-0{,}028$ & \valpos{$-0{,}004$} & $-0{,}031$ & \valpos{$-0{,}003$}\\
+  Consumer Defensive & 76 & $-0{,}005$ & \valpos{$-0{,}003$} & $-0{,}005$ & \valpos{$-0{,}003$}\\
+  Energy & 56 & $-0{,}072$ & \valpos{$-0{,}043$} & $-0{,}077$ & \valpos{$-0{,}045$}\\
+  Financial Services & 111 & $-0{,}015$ & \valpos{$-0{,}009$} & $-0{,}014$ & \valpos{$-0{,}008$}\\
+  Healthcare & 57 & \valpos{$-0{,}017$} & $-0{,}022$ & \valpos{$-0{,}013$} & $-0{,}022$\\
+  Industrials & 157 & $0{,}024$ & \valpos{$0{,}034$} & \valpos{$0{,}025$} & $0{,}013$\\
+  Real Estate & 85 & $-0{,}018$ & \valpos{$-0{,}002$} & $-0{,}016$ & \valpos{$-0{,}002$}\\
+  Technology & 16 & $-0{,}087$ & \valpos{$-0{,}021$} & $-0{,}082$ & \valpos{$-0{,}020$}\\
+  Utilities & 93 & $-0{,}331$ & \valpos{$-0{,}248$} & $-0{,}337$ & \valpos{$-0{,}250$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 10 de 11 setores na árvore e em 8 na floresta.}
+\end{block}
+\end{frame}
+
+\begin{frame}{Por setor: Árvore e floresta --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE SUAVE}} & \multicolumn{2}{c}{\celcab{FLORESTA SUAVE}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 98 & \valpos{$-0{,}010$} & $-0{,}045$ & \valpos{$-0{,}018$} & $-0{,}045$\\
+  Communication Services & 24 & \valpos{$-0{,}035$} & $-0{,}047$ & \valpos{$-0{,}023$} & $-0{,}061$\\
+  Consumer Cyclical & 124 & $-0{,}064$ & \valpos{$-0{,}001$} & $-0{,}053$ & \valpos{$-0{,}001$}\\
+  Consumer Defensive & 77 & $-0{,}088$ & \valpos{$-0{,}001$} & $-0{,}066$ & \valpos{$0{,}000$}\\
+  Energy & 49 & $-0{,}047$ & \valpos{$-0{,}020$} & $-0{,}032$ & \valpos{$-0{,}019$}\\
+  Financial Services & 105 & $-0{,}083$ & \valpos{$-0{,}006$} & $-0{,}064$ & \valpos{$-0{,}007$}\\
+  Healthcare & 52 & $-0{,}033$ & \valpos{$-0{,}001$} & $-0{,}027$ & \valpos{$-0{,}001$}\\
+  Industrials & 127 & \valpos{$-0{,}098$} & $-0{,}219$ & \valpos{$-0{,}082$} & $-0{,}102$\\
+  Real Estate & 76 & $-0{,}122$ & \valpos{$-0{,}030$} & $-0{,}101$ & \valpos{$-0{,}031$}\\
+  Technology & 14 & $-0{,}074$ & \valpos{$-0{,}012$} & $-0{,}052$ & \valpos{$-0{,}012$}\\
+  Utilities & 85 & $-0{,}105$ & \valpos{$-0{,}009$} & $-0{,}086$ & \valpos{$-0{,}009$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 8 de 11 setores na árvore e em 8 na floresta.} Nenhum modelo setorial tem R$^2$ positivo: vencer aqui é apenas errar menos.
+\end{block}
+\end{frame}
+
+\begin{frame}{Por setor: LSTM e BiLSTM mensais --- validação}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LSTM MENSAL}} & \multicolumn{2}{c}{\celcab{BiLSTM MENSAL}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 113 & $-0{,}059$ & \valpos{$-0{,}053$} & $-0{,}066$ & \valpos{$-0{,}052$}\\
+  Communication Services & 28 & \valpos{$-0{,}001$} & $-0{,}034$ & \valpos{$0{,}016$} & $0{,}005$\\
+  Consumer Cyclical & 161 & $-0{,}024$ & \valpos{$-0{,}012$} & $-0{,}024$ & \valpos{$0{,}009$}\\
+  Consumer Defensive & 76 & \valpos{$0{,}023$} & $-0{,}002$ & \valpos{$0{,}036$} & $0{,}024$\\
+  Energy & 56 & $-0{,}072$ & \valpos{$-0{,}050$} & $-0{,}058$ & \valpos{$-0{,}052$}\\
+  Financial Services & 111 & $-0{,}024$ & \valpos{$0{,}018$} & $-0{,}019$ & \valpos{$0{,}017$}\\
+  Healthcare & 57 & $-0{,}056$ & \valpos{$-0{,}030$} & $-0{,}069$ & \valpos{$-0{,}039$}\\
+  Industrials & 157 & \valpos{$0{,}076$} & $0{,}066$ & \valpos{$0{,}081$} & $0{,}075$\\
+  Real Estate & 85 & \valpos{$-0{,}003$} & $-0{,}013$ & $-0{,}005$ & \valpos{$-0{,}002$}\\
+  Technology & 16 & $-0{,}076$ & \valpos{$0{,}008$} & $-0{,}061$ & \valpos{$-0{,}011$}\\
+  Utilities & 93 & \valpos{$-0{,}289$} & $-0{,}305$ & $-0{,}257$ & \valpos{$-0{,}235$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 6 de 11 setores no LSTM e em 8 no BiLSTM.}
+\end{block}
+\end{frame}
+
+\begin{frame}{Por setor: LSTM e BiLSTM mensais --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LSTM MENSAL}} & \multicolumn{2}{c}{\celcab{BiLSTM MENSAL}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 98 & \valpos{$0{,}017$} & $-0{,}023$ & \valpos{$0{,}007$} & $-0{,}013$\\
+  Communication Services & 24 & \valpos{$-0{,}042$} & $-0{,}096$ & \valpos{$-0{,}035$} & $-0{,}080$\\
+  Consumer Cyclical & 124 & $-0{,}065$ & \valpos{$-0{,}008$} & $-0{,}036$ & \valpos{$-0{,}012$}\\
+  Consumer Defensive & 72 & $-0{,}075$ & \valpos{$0{,}012$} & $-0{,}022$ & \valpos{$0{,}047$}\\
+  Energy & 49 & $-0{,}042$ & \valpos{$-0{,}013$} & $-0{,}019$ & \valpos{$-0{,}014$}\\
+  Financial Services & 105 & $-0{,}056$ & \valpos{$-0{,}029$} & \valpos{$-0{,}001$} & $-0{,}021$\\
+  Healthcare & 52 & $-0{,}030$ & \valpos{$0{,}014$} & $-0{,}019$ & \valpos{$0{,}001$}\\
+  Industrials & 127 & $-0{,}097$ & \valpos{$-0{,}091$} & $-0{,}046$ & \valpos{$-0{,}043$}\\
+  Real Estate & 76 & $-0{,}114$ & \valpos{$-0{,}016$} & $-0{,}058$ & \valpos{$-0{,}027$}\\
+  Technology & 14 & $-0{,}063$ & \valpos{$-0{,}061$} & $-0{,}026$ & \valpos{$-0{,}015$}\\
+  Utilities & 85 & $-0{,}097$ & \valpos{$-0{,}006$} & $-0{,}044$ & \valpos{$-0{,}022$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 9 de 11 setores no LSTM e em 8 no BiLSTM.} O setorial tem R$^2$ positivo em só 2 setores no LSTM e 2 no BiLSTM.
+\end{block}
+\end{frame}
+
+\begin{frame}{Por setor: LSTM e BiLSTM diários --- validação}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LSTM DIÁRIO}} & \multicolumn{2}{c}{\celcab{BiLSTM DIÁRIO}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 2280 & $-0{,}0022$ & \valpos{$-0{,}0005$} & $-0{,}0050$ & \valpos{$-0{,}0005$}\\
+  Communication Services & 601 & \valpos{$-0{,}0004$} & $-0{,}0005$ & \valpos{$0{,}0056$} & $0{,}0034$\\
+  Consumer Cyclical & 3397 & $0{,}0011$ & \valpos{$0{,}0019$} & $0{,}0009$ & \valpos{$0{,}0020$}\\
+  Consumer Defensive & 1745 & $-0{,}0010$ & \valpos{$0{,}0001$} & $-0{,}0008$ & \valpos{$-0{,}0006$}\\
+  Energy & 1162 & $-0{,}0071$ & \valpos{$-0{,}0004$} & $-0{,}0077$ & \valpos{$0{,}0001$}\\
+  Financial Services & 2285 & $-0{,}0028$ & \valpos{$-0{,}0004$} & $-0{,}0020$ & \valpos{$-0{,}0006$}\\
+  Healthcare & 1137 & $-0{,}0010$ & \valpos{$-0{,}0007$} & $-0{,}0022$ & \valpos{$0{,}0009$}\\
+  Industrials & 3350 & $-0{,}0025$ & \valpos{$0{,}0061$} & $-0{,}0020$ & \valpos{$0{,}0102$}\\
+  Real Estate & 1747 & \valpos{$-0{,}0018$} & $-0{,}0023$ & \valpos{$0{,}0005$} & $-0{,}0027$\\
+  Technology & 332 & $-0{,}0015$ & \valpos{$0{,}0026$} & $-0{,}0044$ & \valpos{$0{,}0028$}\\
+  Utilities & 1977 & $-0{,}0108$ & \valpos{$0{,}0045$} & $-0{,}0092$ & \valpos{$-0{,}0007$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 9 de 11 setores no LSTM e em 9 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}011$): as diferenças são muito pequenas.
+\end{block}
+\end{frame}
+
+\begin{frame}{Por setor: LSTM e BiLSTM diários --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LSTM DIÁRIO}} & \multicolumn{2}{c}{\celcab{BiLSTM DIÁRIO}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 2147 & \valpos{$-0{,}0007$} & $-0{,}0046$ & $-0{,}0028$ & \valpos{$-0{,}0021$}\\
+  Communication Services & 527 & \valpos{$0{,}0006$} & $-0{,}0026$ & \valpos{$0{,}0030$} & $-0{,}0059$\\
+  Consumer Cyclical & 2721 & $0{,}0003$ & \valpos{$0{,}0065$} & $0{,}0027$ & \valpos{$0{,}0095$}\\
+  Consumer Defensive & 1691 & \valpos{$0{,}0015$} & $-0{,}0012$ & \valpos{$0{,}0009$} & $-0{,}0018$\\
+  Energy & 1062 & \valpos{$0{,}0009$} & $-0{,}0043$ & \valpos{$0{,}0038$} & $-0{,}0046$\\
+  Financial Services & 2298 & \valpos{$0{,}0019$} & $-0{,}0014$ & \valpos{$0{,}0010$} & $-0{,}0002$\\
+  Healthcare & 1189 & \valpos{$-0{,}0003$} & $-0{,}0015$ & $-0{,}0035$ & \valpos{$0{,}0002$}\\
+  Industrials & 2841 & $0{,}0027$ & \valpos{$0{,}0068$} & $0{,}0029$ & \valpos{$0{,}0078$}\\
+  Real Estate & 1686 & \valpos{$0{,}0001$} & $-0{,}0011$ & \valpos{$0{,}0025$} & $-0{,}0022$\\
+  Technology & 299 & $-0{,}0009$ & \valpos{$0{,}0011$} & $-0{,}0009$ & \valpos{$0{,}0016$}\\
+  Utilities & 1797 & \valpos{$0{,}0028$} & $-0{,}0064$ & \valpos{$0{,}0035$} & $-0{,}0046$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 3 de 11 setores no LSTM e em 5 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}010$): as diferenças são muito pequenas.
+\end{block}
+\end{frame}
+
 \begin{frame}{Geral ou setorial?}
 \centering\scriptsize\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{lcccc}
