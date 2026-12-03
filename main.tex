@@ -624,6 +624,25 @@
 \end{columns}
 \end{frame}
 
+\begin{frame}{LSTM, ilustrada: a célula e a leitura da janela}
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{img/lstm_celula.png}
+  \legenda{Uma célula. A linha azul é a memória $c$; as portas decidem o que apagar, o que acrescentar e o que sai em $h$.}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{img/lstm_janela.png}
+  \legenda{A janela mensal de 6 períodos: a mesma célula é aplicada a cada mês, e só o último estado entra na previsão.}
+\end{column}
+\end{columns}
+\vspace{3pt}
+\begin{block}{Como ler}
+  \scriptsize \textbf{Esquecer} ($f$ perto de 0 apaga a memória, perto de 1 a mantém), \textbf{gravar} ($i$ dosa quanto do candidato $\tilde c$ entra) e \textbf{expor} ($o$ dosa quanto da memória aparece em $h$).
+\end{block}
+\end{frame}
+
 \begin{frame}{Fundamentação teórica --- BiLSTM}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
