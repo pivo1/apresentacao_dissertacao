@@ -289,13 +289,13 @@
   \begin{tabular}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}\toprule}{\bottomrule\end{tabular}\par}
 
 \begin{frame}{Etapa 2 --- Momentum e reversão}
-{\footnotesize Cinco features derivadas do mesmo retorno mensal (log) de cada ativo --- todas conhecidas até o fim do mês $t$, usadas para prever o prêmio de risco do mês $t{+}1$.\par}
+{\footnotesize Cinco features derivadas do mesmo retorno mensal simples de cada ativo --- todas conhecidas até o fim do mês $t$, usadas para prever o prêmio de risco do mês $t{+}1$.\par}
 \medskip
 \begin{features}
-\feat{reversao\_1m}{Reversão de curto prazo}{Retorno log do próprio mês. Ativos que subiram muito tendem a ceder no mês seguinte.}\midrule
-\feat{momentum\_3m}{Momentum 3 meses}{Soma dos retornos de $t{-}1$ a $t{-}2$ (pula o mês mais recente --- convenção padrão da literatura de momentum).}\midrule
-\feat{momentum\_6m}{Momentum 6 meses}{Soma dos retornos de $t{-}1$ a $t{-}5$.}\midrule
-\feat{momentum\_12m}{Momentum 12 meses}{Soma dos retornos de $t{-}1$ a $t{-}11$.}\midrule
+\feat{reversao\_1m}{Reversão de curto prazo}{Retorno do próprio mês. Ativos que subiram muito tendem a ceder no mês seguinte.}\midrule
+\feat{momentum\_3m}{Momentum 3 meses}{Retorno acumulado de $t{-}2$ a $t{-}1$ (pula o mês mais recente --- convenção padrão da literatura de momentum).}\midrule
+\feat{momentum\_6m}{Momentum 6 meses}{Retorno acumulado de $t{-}5$ a $t{-}1$.}\midrule
+\feat{momentum\_12m}{Momentum 12 meses}{Retorno acumulado de $t{-}11$ a $t{-}1$.}\midrule
 \feat{chmom}{Variação do momentum}{momentum\_6m atual menos momentum\_6m de 6 meses atrás --- mede se o momentum está acelerando ou perdendo força.}
 \end{features}
 \note{\scriptsize\input{notas/08}}
@@ -352,13 +352,30 @@
   \tiny\setlength{\tabcolsep}{3pt}
   \begin{tabular}{@{}p{0.31\linewidth}p{0.31\linewidth}p{0.31\linewidth}@{}}
     \destaque{\small R$^2$} & \destaque{\small MSE} & \destaque{\small RMSE}\\
-    Quanto da variação do prêmio de risco o modelo explica, e possui valores entre. [-1,1] &
+    Quanto da variação do prêmio de risco o modelo explica, e vai de $-\infty$ a 1 (negativo: pior que prever a média). &
     Erro quadrático médio. Média do quadrado da diferença entre previsto e real. Penaliza mais os erros grandes. &
     Raiz do MSE. Volta pra mesma unidade do prêmio de risco, mais fácil de interpretar (ex.: 0,11 $\approx$ 11\%/mês de erro).
   \end{tabular}
 \end{column}
 \end{columns}
 \note{\tiny\input{notas/11}}
+\end{frame}
+
+\begin{frame}{Regressão linear --- resultados}
+{\footnotesize Modelo geral, divisão \textbf{80/10/10} por data. Os períodos indicam o mês do retorno previsto.\par}
+\medskip
+\centering\footnotesize\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{llrrrr}
+  \linhacab \celcab{CONJUNTO} & \celcab{PERÍODO} & \celcab{LINHAS} & \celcab{R$^2$} & \celcab{MSE} & \celcab{RMSE}\\
+  Treino & jul/2020 -- ago/2025 & 6.983 & $0{,}012$ & $0{,}0200$ & $0{,}141$\\
+  Validação & set/2025 -- abr/2026 & 953 & $0{,}000$ & $0{,}0133$ & $0{,}115$\\
+  Teste & mai/2026 -- nov/2026 & 831 & $-0{,}139$ & $0{,}0332$ & $0{,}182$\\ \bottomrule
+\end{tabular}\par
+\bigskip
+\raggedright
+\begin{block}{Leitura}
+  \scriptsize \textbf{O modelo linear não mostrou poder preditivo fora da amostra:} R$^2$ próximo de zero na validação e negativo no teste. O teste tem só 7 meses e é muito sensível a nov/2026: sem esse mês, o R$^2$ é $-0{,}096$.
+\end{block}
 \end{frame}
 
 \begin{frame}{MLP calibrado: arquiteturas NN1-NN5 (SGD) via Optuna}
@@ -431,7 +448,7 @@
   \begin{block}{Como os dados foram usados}
     \tiny
     Mesmo painel do modelo linear (slides \pageref{f:universo}--\pageref{f:linear}): elegibilidade calculada a partir de jun/2019, mas as 8 features só ficam completas a partir de jun/2020 --- o chmom exige até 12 meses de histórico contínuo do ativo antes de existir, então jun/2019-mai/2020 vira período de aquecimento e é descartado.\par\smallskip
-    \textbf{Treino:} jun/2020-fev/2024 \quad \textbf{Validação:} mar/2024-mai/2025 \quad \textbf{Teste:} jun/2025-jul/2026 --- as mesmas datas de corte da regressão linear, e as mesmas em todos os 12 grupos (geral + 11 setores), pra manter a comparação justa.\par\smallskip
+    Divisão 80/10/10 por data (meses do retorno previsto): \textbf{Treino:} jul/2020-ago/2025 \quad \textbf{Validação:} set/2025-abr/2026 \quad \textbf{Teste:} mai/2026-nov/2026 --- as mesmas datas de corte da regressão linear, e as mesmas em todos os 12 grupos (geral + 11 setores), pra manter a comparação justa.\par\smallskip
     Cada feature (e o alvo) é padronizada (StandardScaler, média 0 / desvio 1) antes de entrar na rede --- o gradiente descendente é sensível à escala das variáveis, diferente do OLS.
   \end{block}
 \end{column}
@@ -519,6 +536,133 @@
 \end{column}
 \end{columns}
 \note{\tiny\input{notas/21}}
+\end{frame}
+
+% =========================================================================
+\section{Resultados}
+
+\begin{frame}{Resultados --- modelo geral}
+{\scriptsize Todos os ativos, divisão \textbf{80/10/10} por data. MLP: arquitetura NN3, escolhida na validação.\par}
+\vspace{4pt}
+\centering\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lrrrrr}
+  \linhacab \celcab{MODELO} & \celcab{R$^2$ VAL.} & \celcab{R$^2$ TESTE} & \celcab{R$^2_{\mathrm{zero}}$ TESTE} & \celcab{RANK IC VAL.} & \celcab{RANK IC TESTE}\\
+  Regressão linear & $0{,}000$ & $-0{,}139$ & $-0{,}133$ & $0{,}021$ & $-0{,}054$\\
+  MLP & $0{,}018$ & $-0{,}054$ & $-0{,}048$ & $0{,}086$ & $-0{,}101$\\
+  SVR & $0{,}014$ & $-0{,}377$ & $-0{,}369$ & $0{,}037$ & $-0{,}021$\\
+  Árvore suave & $0{,}001$ & $-0{,}067$ & $-0{,}061$ & $-0{,}002$ & $-0{,}087$\\
+  Floresta suave & $0{,}002$ & $-0{,}054$ & $-0{,}048$ & $-0{,}005$ & $-0{,}074$\\
+  LSTM mensal & $0{,}016$ & $-0{,}060$ & $-0{,}055$ & $0{,}035$ & $0{,}024$\\
+  BiLSTM mensal & $0{,}019$ & $-0{,}025$ & $-0{,}020$ & $0{,}067$ & $0{,}084$\\
+  \midrule
+  LSTM diário & $-0{,}001$ & $0{,}001$ & $0{,}002$ & $0{,}013$ & $0{,}006$\\
+  BiLSTM diário & $-0{,}001$ & $0{,}002$ & $0{,}002$ & $-0{,}015$ & $0{,}019$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2_{\mathrm{zero}}$ compara com a previsão zero (Gu, Kelly e Xiu). Rank IC: correlação de Spearman entre ativos em cada data, depois a média. Diários não são comparáveis com os mensais. Árvore, floresta, LSTM e BiLSTM: hiperparâmetros fixos, uma semente.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No horizonte mensal, o R$^2$ de teste é negativo em todos os modelos}, apesar de positivo (e pequeno) na validação. No diário, fica próximo de zero. O teste mensal tem só 7 meses.
+\end{block}
+\end{frame}
+
+\begin{frame}{MLP --- arquitetura escolhida por grupo}
+\centering\scriptsize\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{lrccccc}
+  \linhacab \celcab{GRUPO} & \celcab{N TREINO} & \celcab{NN1} & \celcab{NN2} & \celcab{NN3} & \celcab{NN4} & \celcab{NN5}\\
+  GERAL & 6983 & $13{,}34$ & $13{,}32$ & \valpos{$13{,}02$} & $13{,}11$ & $13{,}19$\\
+  \midrule
+  Basic Materials & 758 & $14{,}87$ & $14{,}05$ & $13{,}88$ & \valpos{$13{,}70$} & $14{,}10$\\
+  Communication Services & 208 & $11{,}96$ & $12{,}79$ & $11{,}92$ & \valpos{$11{,}72$} & $12{,}39$\\
+  Consumer Cyclical & 1180 & $11{,}18$ & $10{,}53$ & $10{,}63$ & $9{,}90$ & \valpos{$9{,}89$}\\
+  Consumer Defensive & 601 & $18{,}15$ & $17{,}34$ & \valpos{$15{,}15$} & $18{,}02$ & $16{,}94$\\
+  Energy & 403 & $11{,}28$ & \valpos{$10{,}79$} & $11{,}14$ & $10{,}86$ & $11{,}19$\\
+  Financial Services & 811 & $9{,}47$ & $9{,}40$ & $8{,}73$ & $8{,}61$ & \valpos{$8{,}38$}\\
+  Healthcare & 410 & $14{,}06$ & $13{,}62$ & $13{,}94$ & \valpos{$13{,}44$} & $13{,}71$\\
+  Industrials & 1222 & $18{,}39$ & $18{,}62$ & $18{,}38$ & \valpos{$17{,}66$} & $19{,}24$\\
+  Real Estate & 531 & $17{,}21$ & $16{,}97$ & $16{,}26$ & \valpos{$15{,}60$} & $16{,}30$\\
+  Technology & 163 & $12{,}02$ & $10{,}92$ & $14{,}52$ & \valpos{$7{,}06$} & $12{,}72$\\
+  Utilities & 694 & $4{,}80$ & $4{,}01$ & $3{,}88$ & \valpos{$3{,}76$} & $3{,}80$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{MSE de validação ($\times 1000$) da melhor das 50 tentativas de cada arquitetura. Em azul, a menor da linha.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{NN4 é a mais escolhida (7 de 12 grupos); NN1 não é escolhida em nenhum.} O modelo geral usa NN3. Em vários grupos a diferença entre arquiteturas é pequena.
+\end{block}
+\end{frame}
+
+\begin{frame}{Resultados por setor --- validação}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 113 & $-0{,}037$ & \valpos{$-0{,}032$} & $-0{,}010$ & \valpos{$0{,}016$} & $-0{,}087$ & \valpos{$0{,}016$}\\
+  Communication Services & 28 & \valpos{$-0{,}033$} & $-0{,}162$ & $-0{,}011$ & \valpos{$0{,}052$} & $-0{,}045$ & \valpos{$-0{,}019$}\\
+  Consumer Cyclical & 161 & \valpos{$-0{,}032$} & $-0{,}092$ & $-0{,}049$ & \valpos{$-0{,}004$} & $-0{,}077$ & \valpos{$0{,}000$}\\
+  Consumer Defensive & 76 & \valpos{$-0{,}040$} & $-0{,}110$ & $-0{,}010$ & \valpos{$0{,}159$} & $-0{,}014$ & \valpos{$0{,}007$}\\
+  Energy & 56 & $-0{,}051$ & \valpos{$-0{,}041$} & $-0{,}055$ & \valpos{$0{,}028$} & $-0{,}035$ & \valpos{$0{,}045$}\\
+  Financial Services & 111 & \valpos{$-0{,}008$} & $-0{,}057$ & $-0{,}003$ & \valpos{$0{,}056$} & $-0{,}105$ & \valpos{$-0{,}001$}\\
+  Healthcare & 57 & $-0{,}039$ & \valpos{$-0{,}020$} & $-0{,}008$ & \valpos{$0{,}047$} & $0{,}048$ & \valpos{$0{,}063$}\\
+  Industrials & 157 & \valpos{$0{,}042$} & $0{,}039$ & $0{,}057$ & \valpos{$0{,}121$} & \valpos{$0{,}134$} & $0{,}099$\\
+  Real Estate & 85 & \valpos{$-0{,}042$} & $-0{,}091$ & $-0{,}001$ & \valpos{$0{,}016$} & $-0{,}043$ & \valpos{$0{,}047$}\\
+  Technology & 16 & \valpos{$-0{,}124$} & $-0{,}216$ & $-0{,}042$ & \valpos{$0{,}423$} & $-0{,}031$ & \valpos{$0{,}000$}\\
+  Utilities & 93 & \valpos{$-0{,}279$} & $-0{,}324$ & $-0{,}237$ & \valpos{$0{,}008$} & $-0{,}283$ & \valpos{$-0{,}084$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 11 de 11 setores no MLP, 10 no SVR e 3 na regressão linear.} É na validação que se escolhe entre os dois.
+\end{block}
+\end{frame}
+
+\begin{frame}{Resultados por setor --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 98 & \valpos{$0{,}012$} & $-0{,}101$ & \valpos{$-0{,}008$} & $-0{,}545$ & \valpos{$-0{,}017$} & $-0{,}120$\\
+  Communication Services & 24 & \valpos{$-0{,}073$} & $-0{,}347$ & \valpos{$-0{,}016$} & $-0{,}156$ & $-0{,}205$ & \valpos{$-0{,}007$}\\
+  Consumer Cyclical & 124 & \valpos{$-0{,}136$} & $-0{,}304$ & $-0{,}056$ & \valpos{$-0{,}034$} & $-0{,}356$ & \valpos{$-0{,}023$}\\
+  Consumer Defensive & 77 & $-0{,}161$ & \valpos{$0{,}121$} & $-0{,}055$ & \valpos{$-0{,}041$} & $-0{,}536$ & \valpos{$0{,}000$}\\
+  Energy & 49 & $-0{,}079$ & \valpos{$0{,}097$} & $-0{,}062$ & \valpos{$0{,}034$} & $-0{,}186$ & \valpos{$0{,}003$}\\
+  Financial Services & 105 & \valpos{$-0{,}153$} & $-0{,}217$ & $-0{,}067$ & \valpos{$-0{,}044$} & $-0{,}398$ & \valpos{$-0{,}014$}\\
+  Healthcare & 52 & $-0{,}078$ & \valpos{$0{,}000$} & $-0{,}031$ & \valpos{$0{,}192$} & $-0{,}087$ & \valpos{$-0{,}047$}\\
+  Industrials & 127 & $-0{,}230$ & \valpos{$-0{,}133$} & \valpos{$-0{,}070$} & $-0{,}304$ & $-0{,}649$ & \valpos{$-0{,}456$}\\
+  Real Estate & 76 & $-0{,}198$ & \valpos{$-0{,}036$} & \valpos{$-0{,}093$} & $-0{,}162$ & $-0{,}526$ & \valpos{$-0{,}070$}\\
+  Technology & 14 & \valpos{$-0{,}127$} & $-0{,}280$ & \valpos{$-0{,}054$} & $-0{,}821$ & $-0{,}298$ & \valpos{$-0{,}063$}\\
+  Utilities & 85 & $-0{,}213$ & \valpos{$0{,}067$} & \valpos{$-0{,}127$} & $-0{,}240$ & $-0{,}407$ & \valpos{$-0{,}050$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{A vantagem do MLP setorial não se confirma: vence em 5 de 11 setores} (SVR: 10; linear: 6). Setores pequenos são instáveis: em Technology, o MLP setorial passa de R$^2$ $0{,}42$ na validação para $-0{,}82$ no teste.
+\end{block}
+\end{frame}
+
+\begin{frame}{Geral ou setorial?}
+\centering\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccc}
+  \linhacab \celcab{MODELO} & \celcab{VENCE NA VALIDAÇÃO} & \celcab{VENCE NO TESTE} & \celcab{MESMO VENCEDOR} & \celcab{R$^2$ TESTE $>0$}\\
+  Regressão linear & 3 & 6 & 6 & 4\\
+  MLP & 11 & 5 & 5 & 2\\
+  SVR & 10 & 10 & 9 & 2\\
+  Árvore suave & 10 & 8 & 7 & 0\\
+  Floresta suave & 8 & 8 & 9 & 0\\
+  LSTM mensal & 6 & 9 & 6 & 2\\
+  BiLSTM mensal & 8 & 8 & 7 & 2\\
+  \midrule
+  LSTM diário & 9 & 3 & 5 & 3\\
+  BiLSTM diário & 9 & 5 & 7 & 4\\
+  \bottomrule
+\end{tabular}\par
+\legenda{Número de setores, de um total de 11. As três primeiras colunas comparam o setorial com o geral; a última conta os setores em que o setorial tem R$^2$ de teste positivo.}
+\vspace{3pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Não há evidência consistente de que especializar por setor ajude.} Vencer o modelo geral não significa prever bem: quando o geral tem R$^2$ muito negativo, basta ao setorial errar menos. São muitas comparações, com teste curto e uma semente.
+\end{block}
 \end{frame}
 
 \begin{frame}[plain]
