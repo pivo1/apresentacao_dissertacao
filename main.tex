@@ -386,6 +386,21 @@
 \note{\tiny\input{notas/11}}
 \end{frame}
 
+\begin{frame}{Regressão linear --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Parâmetros estimados & 17: intercepto $\beta_0$ e 16 coeficientes\\
+  Hiperparâmetros & Nenhum\\
+  Regularização & Nenhuma\\
+  Estimação & Mínimos quadrados em precisão dupla (\texttt{torch.linalg.lstsq}, rotina \texttt{gelsd})\\
+  Padronização & Não usada\\
+  Dados do ajuste & Treino único: só o treino. Janela expansiva (reajuste): todo o período já conhecido\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Solução direta: não há épocas, lotes, taxa de aprendizado nem semente.}
+\end{frame}
+
 \begin{frame}{Regressão linear --- resultados}
 {\footnotesize Modelo geral, divisão \textbf{80/10/10} por data. Os períodos indicam o mês do retorno previsto.\par}
 \medskip
@@ -482,6 +497,48 @@
 \note{\tiny\input{notas/15}}
 \end{frame}
 
+\begin{frame}{MLP --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Arquitetura (geral) & NN1: 16 $\to$ 32 (ReLU) $\to$ 1, com 577 parâmetros\\
+  Inicialização & Glorot uniforme\\
+  Perda e otimizador & MSE; SGD com momentum de Nesterov\\
+  Lote e épocas & 200 observações; até 2000 épocas\\
+  Parada & Perda de \textbf{treino} sem cair $10^{-4}$ por mais de 10 épocas\\
+  \texttt{alpha} (L2) & Busca: $10^{-5}$ a $1$ (log). Geral: $2{,}04\times10^{-4}$\\
+  Taxa inicial & Busca: $10^{-4}$ a $10^{-1}$ (log). Geral: $0{,}0289$\\
+  Regra da taxa & Busca: constant, invscaling, adaptive. Geral: invscaling\\
+  Momentum & Busca: $0$ a $0{,}99$. Geral: $0{,}953$\\
+  Calibração & Optuna (TPE), 50 tentativas por arquitetura, menor MSE de validação\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{invscaling: taxa inicial $/\sqrt{\text{observações vistas}+1}$. adaptive: divide a taxa por 5 quando a perda para de cair. Na janela expansiva, a calibração é refeita a cada mês.}
+\end{frame}
+
+\begin{frame}{MLP --- hiperparâmetros escolhidos por grupo}
+\centering\scriptsize\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{lccccc}
+  \linhacab \celcab{GRUPO} & \celcab{REDE} & \celcab{ALPHA} & \celcab{TAXA INICIAL} & \celcab{REGRA} & \celcab{MOMENTUM}\\
+  GERAL & NN1 & $2{,}04\times10^{-4}$ & $0{,}0289$ & invscaling & $0{,}953$\\
+  \midrule
+  Basic Materials & NN5 & $0{,}00114$ & $6{,}04\times10^{-4}$ & adaptive & $0{,}162$\\
+  Communication Services & NN4 & $0{,}0113$ & $5{,}58\times10^{-4}$ & constant & $0{,}436$\\
+  Consumer Cyclical & NN5 & $0{,}00191$ & $0{,}0455$ & adaptive & $0{,}973$\\
+  Consumer Defensive & NN2 & $1{,}86\times10^{-5}$ & $0{,}0930$ & invscaling & $0{,}578$\\
+  Energy & NN2 & $0{,}341$ & $0{,}0122$ & invscaling & $0{,}476$\\
+  Financial Services & NN4 & $2{,}46\times10^{-4}$ & $0{,}0968$ & invscaling & $0{,}447$\\
+  Healthcare & NN5 & $0{,}0229$ & $6{,}41\times10^{-4}$ & adaptive & $0{,}474$\\
+  Industrials & NN4 & $0{,}00504$ & $0{,}0538$ & invscaling & $0{,}969$\\
+  Real Estate & NN5 & $0{,}00134$ & $0{,}00742$ & adaptive & $0{,}182$\\
+  Technology & NN2 & $0{,}00102$ & $0{,}0516$ & adaptive & $0{,}969$\\
+  Utilities & NN5 & $0{,}00976$ & $0{,}0583$ & invscaling & $0{,}322$\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Treino único. Cada setor tem sua própria calibração, com as observações só daquele setor.}
+\end{frame}
+
 \begin{frame}{SVM: a ideia por trás do SVR}
 \begin{columns}[T]
 \begin{column}{0.46\textwidth}
@@ -566,6 +623,48 @@
 \note{\tiny\input{notas/21}}
 \end{frame}
 
+\begin{frame}{SVR --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Kernel & RBF aproximado por 256 features aleatórias de Fourier (fixas)\\
+  Parâmetros treinados & 257: 256 pesos e 1 viés\\
+  Perda & $\varepsilon$-insensível $+\,\Vert w\Vert^2/(2Cn)$\\
+  Otimizador & Adam, taxa $0{,}01$\\
+  Lote e épocas & 200 observações; até 500 épocas\\
+  Parada & Perda de \textbf{treino} sem cair $10^{-4}$ por mais de 10 épocas\\
+  $C$ & Busca: $10^{-3}$ a $10^{2}$ (log). Geral: $0{,}00277$\\
+  $\varepsilon$ & Busca: $10^{-4}$ a $1$ (log). Geral: $0{,}00345$\\
+  gamma & Busca: $10^{-3}$ a $10$ (log). Geral: $0{,}00650$\\
+  Calibração & Optuna (TPE), 50 tentativas, menor MSE de validação\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{$\varepsilon$ está na escala do alvo padronizado (desvios-padrão). Na janela expansiva, a calibração é refeita a cada mês.}
+\end{frame}
+
+\begin{frame}{SVR --- hiperparâmetros escolhidos por grupo}
+\centering\scriptsize\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{lccc}
+  \linhacab \celcab{GRUPO} & \celcab{$C$} & \celcab{$\varepsilon$} & \celcab{GAMMA}\\
+  GERAL & $0{,}00277$ & $0{,}00345$ & $0{,}00650$\\
+  \midrule
+  Basic Materials & $0{,}0116$ & $0{,}724$ & $0{,}00108$\\
+  Communication Services & $0{,}00666$ & $1{,}48\times10^{-4}$ & $0{,}00142$\\
+  Consumer Cyclical & $0{,}0121$ & $0{,}0140$ & $1{,}11$\\
+  Consumer Defensive & $0{,}0372$ & $0{,}792$ & $4{,}78$\\
+  Energy & $2{,}15$ & $0{,}477$ & $0{,}00331$\\
+  Financial Services & $0{,}366$ & $0{,}526$ & $0{,}00156$\\
+  Healthcare & $0{,}00872$ & $0{,}149$ & $2{,}09$\\
+  Industrials & $35{,}5$ & $0{,}854$ & $0{,}00151$\\
+  Real Estate & $0{,}00870$ & $2{,}00\times10^{-4}$ & $0{,}00770$\\
+  Technology & $0{,}427$ & $2{,}76\times10^{-4}$ & $0{,}271$\\
+  Utilities & $0{,}00125$ & $0{,}790$ & $9{,}43$\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Treino único. Cada setor tem sua própria calibração, com as observações só daquele setor.}
+\end{frame}
+
 \begin{frame}{Fundamentação teórica --- árvore de decisão suave}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
@@ -601,6 +700,24 @@
 \end{columns}
 \end{frame}
 
+\begin{frame}{Árvore suave --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Profundidade & 4: 15 nós internos e 16 folhas\\
+  Parâmetros treinados & 271: $15\times(16+1)$ nos nós e 16 valores de folha\\
+  Decisão em cada nó & Função logística sobre as 16 features\\
+  Início das folhas & Zero\\
+  Perda e otimizador & MSE; Adam, taxa $0{,}001$\\
+  Regularização & \textit{weight decay} $10^{-4}$ (L2 do Adam) e parada antecipada\\
+  Lote e épocas & 256 observações; até 200 épocas\\
+  Parada antecipada & Paciência de 10 épocas na perda de validação; fica o melhor modelo\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Valores fixos, sem calibração. Janela expansiva: o número de épocas vem da validação e os pesos são refeitos com treino $+$ validação.}
+\end{frame}
+
 \begin{frame}{Fundamentação teórica --- floresta de árvores suaves}
 \begin{columns}[T]
 \begin{column}{0.46\textwidth}
@@ -625,6 +742,24 @@
   \end{block}
 \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Floresta suave --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Número de árvores & 10, de profundidade 4\\
+  Features por árvore & 8 das 16 (50\%), sorteadas uma vez\\
+  Parâmetros treinados & 1.510: $10\times(15\times9+16)$\\
+  Combinação & Média simples das árvores, treinadas juntas; sem bootstrap\\
+  Perda e otimizador & MSE; Adam, taxa $0{,}001$\\
+  Regularização & \textit{weight decay} $10^{-4}$ (L2 do Adam) e parada antecipada\\
+  Lote e épocas & 256 observações; até 200 épocas\\
+  Parada antecipada & Paciência de 10 épocas na perda de validação; fica o melhor modelo\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Valores fixos, sem calibração. Janela expansiva: o número de épocas vem da validação e os pesos são refeitos com treino $+$ validação.}
 \end{frame}
 
 \begin{frame}{Fundamentação teórica --- LSTM}
@@ -671,6 +806,25 @@
 \end{block}
 \end{frame}
 
+\begin{frame}{LSTM --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Camadas & 1 camada recorrente e 1 saída linear\\
+  Unidades ocultas & 32\\
+  Parâmetros treinados & 6.433\\
+  Janela & Mensal: 6 meses. Diária: 20 pregões. 16 features por período\\
+  Dropout & Zero\\
+  Perda e otimizador & MSE; Adam, taxa $0{,}001$\\
+  Regularização & \textit{weight decay} $10^{-4}$ (L2 do Adam) e parada antecipada\\
+  Lote e épocas & 256 (mensal) ou 1024 (diário); até 100 épocas\\
+  Parada antecipada & Paciência de 10 épocas na perda de validação; fica o melhor modelo\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Valores fixos, sem calibração. Janela expansiva: o número de épocas vem da validação e os pesos são refeitos com treino $+$ validação.}
+\end{frame}
+
 \begin{frame}{Fundamentação teórica --- BiLSTM}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
@@ -698,6 +852,25 @@
   \end{block}
 \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{BiLSTM --- parâmetros utilizados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+  \linhacab \celcab{PARÂMETRO} & \celcab{VALOR}\\
+  Camadas & 1 camada recorrente e 1 saída linear\\
+  Unidades ocultas & 32 em cada sentido (64 na entrada da saída linear)\\
+  Parâmetros treinados & 12.865\\
+  Janela & Mensal: 6 meses. Diária: 20 pregões. 16 features por período\\
+  Dropout & Zero\\
+  Perda e otimizador & MSE; Adam, taxa $0{,}001$\\
+  Regularização & \textit{weight decay} $10^{-4}$ (L2 do Adam) e parada antecipada\\
+  Lote e épocas & 256 (mensal) ou 1024 (diário); até 100 épocas\\
+  Parada antecipada & Paciência de 10 épocas na perda de validação; fica o melhor modelo\\
+  Padronização e semente & Features e alvo pelo treino; semente 42\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Valores fixos, sem calibração. Janela expansiva: o número de épocas vem da validação e os pesos são refeitos com treino $+$ validação.}
 \end{frame}
 
 % =========================================================================
