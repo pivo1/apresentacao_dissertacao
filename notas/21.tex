@@ -1,15 +1,11 @@
-Y é uma soma ponderada de um kernel entre o ponto novo X e cada support vector Xᵢ, mais um viés.
+O SVR aqui foi implementado em PyTorch, com o kernel RBF aproximado.
 
-o SVR resolve um problema de otimização convexa — minimiza a norma dos pesos sujeito a manter os erros dentro do tubo ε.
+Um kernel é uma medida de similaridade entre dois pontos, e trocar o kernel muda a forma da função que o modelo consegue aprender.
 
-A solução é única: pontos bem previstos, dentro do tubo, têm peso zero e somem da função final.
+Em vez de calcular o kernel entre todos os pares de pontos, transformo as entradas em 256 features aleatórias de Fourier, cujo produto interno aproxima o kernel RBF.
 
-Vale explicar aqui o que é um kernel:
+Depois disso o modelo é linear nessas features, e os pesos são ajustados por gradiente, minimizando a perda epsilon-insensível mais a penalidade controlada por C.
 
-um kernel é uma medida de similaridade entre dois pontos. O modelo nunca usa as observações diretamente  só o quanto cada par se parece.
+É uma aproximação: o SVR exato resolve uma otimização quadrática e se define pelos support vectors, que aqui não aparecem explicitamente.
 
-E trocar o kernel muda a forma da função que o SVR consegue aprender, sem mudar o algoritmo.
-
-A padronização é IMPORTANTE para o RBF, pois mede distância euclidiana, então sem StandardScaler uma feature em escala maior dominaria o kernel de forma arbitrária.
-
-Se perguntarem por que RBF e não os outros, a resposta está três slides à frente: o RBF entrega o maior R² no grupo geral, que é o modelo principal do trabalho. E se insistirem no sigmoid, que venceu em mais setores: o sigmoid não é um kernel válido para qualquer parâmetro — testei as matrizes nos valores que o Optuna escolheu e boa parte dos autovalores é negativa, em Energy metade deles. Ali o problema deixa de ser convexo e a solução perde a garantia de ser a melhor, então a vantagem dele nos setores não é confiável.
+A padronização é IMPORTANTE para o RBF, pois ele mede distância euclidiana, então uma feature em escala maior dominaria o kernel de forma arbitrária.

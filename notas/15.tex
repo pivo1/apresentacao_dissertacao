@@ -2,8 +2,8 @@ Formalizando o que o slide anterior ilustrou.
 
 A camada oculta h aplica a ativação ReLU sobre uma combinação linear das entradas, e a saída Y é uma combinação linear dessa camada —
 
-As mesmas 8 features entram como X.
+As mesmas 16 features entram como X.
 
 Os pesos começam aleatórios e são ajustados por backpropagation, que calcula o gradiente do erro em relação a cada peso, como mencionado utilizei o  SGD.
 
-Sobre os dados, o protocolo é o mesmo dos três modelos: mesmo painel, elegibilidade a partir de junho de 2019, mas features completas só a partir de junho de 2020, porque o chmom exige até 12 meses de histórico — esse primeiro ano vira aquecimento e é descartado. A divisão é de oitenta, dez e dez por cento dos meses: treino até agosto de 2025, validação até abril de 2026 e teste de maio a novembro de 2026, iguais em todos os 12 grupos. E cada feature é padronizada antes de entrar na rede, porque o gradiente descendente é sensível à escala das variáveis, diferente do OLS.
+Sobre os dados, o protocolo é o mesmo dos demais modelos: mesmo painel, elegibilidade a partir de junho de 2019, mas features completas só a partir de junho de 2020, porque o chmom exige até 12 meses de histórico — esse primeiro ano vira aquecimento e é descartado. A divisão é de oitenta, dez e dez por cento dos meses: treino até agosto de 2025, validação até abril de 2026 e teste de maio a novembro de 2026, iguais em todos os 12 grupos. E cada feature é padronizada antes de entrar na rede, porque o gradiente descendente é sensível à escala das variáveis, diferente do OLS.

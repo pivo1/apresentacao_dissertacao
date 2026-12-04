@@ -115,10 +115,10 @@
   \textbf{A B3 tem dezenas de ativos líquidos, não milhares como o mercado americano.}\par
   \realce{Filtro de líquidez e presença em pregões.}\par\medskip
   \bolinha{2}\; \destaque{Features}\par
-  Este trabalho usa 8 features para previsão do prêmio de risco.\par
-  \realce{As features são de preço e volume (momentum, reversão, volatilidade, volume) e Características fundamentalistas ficaram fora.}\par\medskip
+  Este trabalho usa 16 features para previsão do prêmio de risco.\par
+  \realce{15 são de preço e volume (momentum, reversão, risco, liquidez, setor) e 1 é o retorno do dólar. Características fundamentalistas ficaram fora.}\par\medskip
   \bolinha{3}\; \destaque{Modelos}\par
-  Testa regressão linear (baseline), MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM
+  Testa regressão linear (baseline), MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM --- todos em PyTorch.
 \end{column}
 \begin{column}{0.49\textwidth}
   \begin{block}{Metodologia Utilizada}
@@ -134,12 +134,14 @@
 \begin{frame}{Fonte de dados}
 \begin{columns}[T]
 \begin{column}{0.49\textwidth}
-  \formula{Duas fontes públicas, ambas diárias}
+  \formula{Três séries públicas, todas diárias}
   \vspace{6pt}\footnotesize
   \bolinha{1}\; \destaque{Preços e volumes --- Yahoo Finance}\par
-  Cotações diárias \textbf{ajustadas} (dividendos, JCP e splits já incorporados) das ações ON/PN da B3. Delas saem o retorno do ativo, as features de momentum, reversão e volatilidade e o volume financeiro usado no filtro de liquidez.\par\medskip
+  Cotações diárias \textbf{ajustadas} (dividendos, JCP e splits já incorporados) das ações ON/PN da B3. Delas saem o retorno do ativo, as 15 features de preço e volume e o volume financeiro usado no filtro de liquidez.\par\medskip
   \bolinha{2}\; \destaque{CDI --- Banco Central do Brasil}\par
-  Série diária obtida pelo Sistema Gerenciador de Séries Temporais (SGS) do Banco Central. É a taxa livre de risco descontada do retorno para formar o prêmio de risco.
+  Série diária obtida pelo Sistema Gerenciador de Séries Temporais (SGS) do Banco Central. É a taxa livre de risco descontada do retorno para formar o prêmio de risco.\par\medskip
+  \bolinha{3}\; \destaque{Dólar PTAX (venda) --- Banco Central do Brasil}\par
+  Série diária do mesmo sistema (SGS, série 1). Dá o retorno do dólar usado como feature.
 \end{column}
 \begin{column}{0.49\textwidth}
   \begin{block}{Amostra}
@@ -301,8 +303,8 @@
 \note{\scriptsize\input{notas/08}}
 \end{frame}
 
-\begin{frame}{Etapa 2 --- Risco, volume e o que falta}
-{\footnotesize Completam o conjunto de preditores baseados em preço e volume --- sem depender de dado contábil.\par}
+\begin{frame}{Etapa 2 --- Risco e volume}
+{\footnotesize Preditores baseados em preço e volume --- sem depender de dado contábil.\par}
 \medskip
 \begin{features}
 \feat{maxret}{Retorno máximo diário}{Maior retorno diário observado dentro do mês --- captura exposição a eventos extremos de alta (efeito ``loteria'').}\midrule
@@ -310,6 +312,29 @@
 \feat{dolvol}{Volume financeiro (log)}{Log do volume médio diário em R\$ no mês --- mesma métrica do filtro de liquidez, reaproveitada como preditor.}
 \end{features}
 \end{frame}
+
+\begin{frame}{Etapa 2 --- Risco}
+{\footnotesize ``Mercado'' é a média simples dos retornos das ações elegíveis no mês anterior.\par}
+\medskip
+\begin{features}
+\feat{beta}{Sensibilidade ao mercado}{Inclinação da regressão do retorno diário da ação no do mercado, nos últimos 126 pregões.}\midrule
+\feat{idiovol}{Volatilidade idiossincrática}{Desvio-padrão dos resíduos dessa regressão: o risco que não vem do mercado.}\midrule
+\feat{amplitude}{Amplitude diária}{Média de (máxima $-$ mínima) / fechamento nos pregões do mês.}\midrule
+\feat{std\_dolvol}{Variação do volume}{Desvio-padrão do log do volume financeiro diário no mês.}
+\end{features}
+\end{frame}
+
+\begin{frame}{Etapa 2 --- Liquidez, setor e câmbio}
+\begin{features}
+\feat{amihud}{Iliquidez de Amihud}{Log da média de $|$retorno$|$ / volume em R\$ nos pregões do mês: quanto o preço se move por real negociado.}\midrule
+\feat{zerotrade}{Dias sem negócio}{Fração dos pregões do mês em que a ação não negociou.}\midrule
+\feat{indmom}{Momentum do setor}{Média do momentum\_12m das \emph{outras} ações elegíveis do mesmo setor.}\midrule
+\feat{retorno\_dolar}{Retorno do dólar}{Variação da PTAX de venda no mês. É o mesmo valor para todas as ações.}
+\end{features}
+\smallskip
+\legenda{Todas usam só informação até o fim do mês $t$. Na LSTM diária, as mesmas 16 features são calculadas a cada pregão em janelas móveis (1 mês = 21 pregões; 12 meses = 252). O setor é o cadastro atual do Yahoo.}
+\end{frame}
+
 
 \begin{frame}{Etapa 3 --- prêmio de risco sobre o CDI}
 \begin{columns}[T]
@@ -333,11 +358,11 @@
 \begin{frame}{Fundamentação teórica --- regressão linear múltipla}\label{f:linear}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-  \formula{$Y = \beta_0 + \beta_1X_1 + \beta_2X_2 + \dots + \beta_8X_8 + \varepsilon$}
+  \formula{$Y = \beta_0 + \beta_1X_1 + \beta_2X_2 + \dots + \beta_{16}X_{16} + \varepsilon$}
   \vspace{6pt}\footnotesize
   \destaque{Y} --- prêmio de risco do ativo no mês seguinte (retorno $-$ CDI) --- o que o modelo tenta prever.\par\smallskip
-  \destaque{$X_1 \dots X_8$} --- as 8 features de preço e volume do mês atual (momentum, reversão, volatilidade, volume).\par\smallskip
-  \destaque{$\beta_0 \dots \beta_8$} --- coeficientes estimados a partir dos dados --- medem o peso de cada feature.\par\smallskip
+  \destaque{$X_1 \dots X_{16}$} --- as 16 features do mês atual (momentum, reversão, risco, liquidez, setor e dólar).\par\smallskip
+  \destaque{$\beta_0 \dots \beta_{16}$} --- coeficientes estimados a partir dos dados --- medem o peso de cada feature.\par\smallskip
   \destaque{$\varepsilon$} --- erro: a parte do prêmio de risco que o modelo não consegue explicar.
 \end{column}
 \begin{column}{0.50\textwidth}
@@ -367,14 +392,14 @@
 \centering\footnotesize\renewcommand{\arraystretch}{1.4}
 \begin{tabular}{llrrrr}
   \linhacab \celcab{CONJUNTO} & \celcab{PERÍODO} & \celcab{LINHAS} & \celcab{R$^2$} & \celcab{MSE} & \celcab{RMSE}\\
-  Treino & jul/2020 -- ago/2025 & 6.983 & $0{,}012$ & $0{,}0200$ & $0{,}141$\\
-  Validação & set/2025 -- abr/2026 & 953 & $0{,}000$ & $0{,}0133$ & $0{,}115$\\
-  Teste & mai/2026 -- nov/2026 & 831 & $-0{,}139$ & $0{,}0332$ & $0{,}182$\\ \bottomrule
+  Treino & jul/2020 -- ago/2025 & 6.983 & $0{,}022$ & $0{,}0198$ & $0{,}141$\\
+  Validação & set/2025 -- abr/2026 & 953 & $-0{,}004$ & $0{,}0133$ & $0{,}115$\\
+  Teste & mai/2026 -- nov/2026 & 831 & $-0{,}162$ & $0{,}0339$ & $0{,}184$\\ \bottomrule
 \end{tabular}\par
 \bigskip
 \raggedright
 \begin{block}{Leitura}
-  \scriptsize \textbf{O modelo linear não mostrou poder preditivo fora da amostra:} R$^2$ próximo de zero na validação e negativo no teste. O teste tem só 7 meses e é muito sensível a nov/2026: sem esse mês, o R$^2$ é $-0{,}096$.
+  \scriptsize \textbf{O modelo linear não mostrou poder preditivo fora da amostra:} R$^2$ próximo de zero na validação e negativo no teste. O teste tem só 7 meses e é muito sensível a nov/2026: sem esse mês, o R$^2$ é $-0{,}109$.
 \end{block}
 \end{frame}
 
@@ -392,7 +417,7 @@
 \end{column}
 \begin{column}{0.51\textwidth}
   \vspace{-6pt}
-  \begin{block}{Otimização do Optuna (solver = SGD)}
+  \begin{block}{Otimização do Optuna (PyTorch, SGD)}
     \tiny
     \variavel{\bfseries alpha} --- regularização L2 (freio contra overfitting)\par
     \variavel{\bfseries learning\_rate\_init} --- tamanho do passo na direção contrária ao Gradiente Descendente.\par
@@ -400,7 +425,8 @@
     \quad$\bullet$ \textbf{constant} --- o passo nunca muda.\par
     \quad$\bullet$ \textbf{invscaling} --- o passo decai com o número da iteração\par
     \quad$\bullet$ \textbf{adaptive} --- mantém o passo enquanto a perda de treino continua caindo\par
-    \variavel{\bfseries momentum} --- momento do gradiente descendente
+    \variavel{\bfseries momentum} --- momento do gradiente descendente\par
+    \textit{Fixos:} lotes de 200, momentum de Nesterov, até 2000 épocas; para quando a perda de treino deixa de cair.
   \end{block}
   \begin{block}{Protocolo, por grupo (geral + 11 setores)}
     \tiny
@@ -417,7 +443,7 @@
 \begin{column}{0.60\textwidth}
   \centering
   \includegraphics[width=\linewidth,height=0.57\textheight,keepaspectratio]{img/mlp_arquitetura.png}
-  \legenda{Ilustração simplificada: mostra 5 dos 32 neurônios da camada oculta (arquitetura NN2). NN1 tem só essa camada; NN3--NN5 empilham mais camadas na sequência. Toda seta carrega um peso ajustável no treino --- a rede é totalmente conectada entre camadas vizinhas (8 $\to$ 32 $\to$ 1).}
+  \legenda{Ilustração simplificada: mostra 5 dos 32 neurônios da camada oculta. É a NN1, escolhida no modelo geral; NN2--NN5 empilham mais camadas. Toda seta carrega um peso ajustável no treino --- a rede é totalmente conectada entre camadas vizinhas (16 $\to$ 32 $\to$ 1).}
 \end{column}
 \begin{column}{0.38\textwidth}
   \centering
@@ -435,7 +461,7 @@
 \begin{column}{0.46\textwidth}
   \formula{$h = \mathrm{ReLU}(W_1X + b_1)$\par\smallskip $Y = W_2h + b_2$}
   \vspace{8pt}\footnotesize
-  \destaque{X}\; as mesmas 8 features de preço e volume usadas na regressão linear (slide \pageref{f:linear}).\par\medskip
+  \destaque{X}\; as mesmas 16 features usadas na regressão linear (slide \pageref{f:linear}).\par\medskip
   \destaque{$W_1$, $b_1$}\; pesos e viés da camada oculta --- sem fórmula fechada, aprendidos no treino.\par\medskip
   \destaque{ReLU}\; $\mathrm{ReLU}(z) = \max(0, z)$ --- função de ativação que dá ao MLP capacidade de captar relações não-lineares que a regressão linear não vê.\par\medskip
   \destaque{$W_2$, $b_2$, Y}\; pesos/viés da camada de saída $\to$ Y = prêmio de risco previsto do mês seguinte.
@@ -447,9 +473,9 @@
   \end{block}
   \begin{block}{Como os dados foram usados}
     \tiny
-    Mesmo painel do modelo linear (slides \pageref{f:universo}--\pageref{f:linear}): elegibilidade calculada a partir de jun/2019, mas as 8 features só ficam completas a partir de jun/2020 --- o chmom exige até 12 meses de histórico contínuo do ativo antes de existir, então jun/2019-mai/2020 vira período de aquecimento e é descartado.\par\smallskip
+    Mesmo painel do modelo linear (slides \pageref{f:universo}--\pageref{f:linear}): elegibilidade calculada a partir de jun/2019, mas as 16 features só ficam completas a partir de jun/2020 --- o chmom exige até 12 meses de histórico contínuo do ativo antes de existir, então jun/2019-mai/2020 vira período de aquecimento e é descartado.\par\smallskip
     Divisão 80/10/10 por data (meses do retorno previsto): \textbf{Treino:} jul/2020-ago/2025 \quad \textbf{Validação:} set/2025-abr/2026 \quad \textbf{Teste:} mai/2026-nov/2026 --- as mesmas datas de corte da regressão linear, e as mesmas em todos os 12 grupos (geral + 11 setores), pra manter a comparação justa.\par\smallskip
-    Cada feature (e o alvo) é padronizada (StandardScaler, média 0 / desvio 1) antes de entrar na rede --- o gradiente descendente é sensível à escala das variáveis, diferente do OLS.
+    Cada feature (e o alvo) é padronizada (média 0 / desvio 1, calculados no treino) antes de entrar na rede --- o gradiente descendente é sensível à escala das variáveis, diferente do OLS.
   \end{block}
 \end{column}
 \end{columns}
@@ -482,7 +508,7 @@
 \begin{column}{0.59\textwidth}
   \centering
   \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{img/svr_tubo.png}
-  \legenda{Ilustração com dados sintéticos. O tubo $\varepsilon$ define uma faixa sem penalidade ao redor da função prevista: pontos dentro dele (cinza) não custam nada; pontos fora (vermelho) viram support vectors, com uma folga $\xi$ que mede o quanto ultrapassaram a margem. É esse conjunto de support vectors --- e só ele --- que define a previsão final.}
+  \legenda{Ilustração com dados sintéticos. O tubo $\varepsilon$ define uma faixa sem penalidade ao redor da função prevista: pontos dentro dele (cinza) não custam nada; pontos fora (vermelho) viram support vectors, com uma folga $\xi$ que mede o quanto ultrapassaram a margem. No SVR exato, esse conjunto --- e só ele --- define a previsão final.}
 \end{column}
 \begin{column}{0.39\textwidth}
   \centering
@@ -517,21 +543,23 @@
 \begin{frame}{Fundamentação teórica --- SVR (Support Vector Regression)}
 \begin{columns}[T]
 \begin{column}{0.46\textwidth}
-  \formula{$Y = \sum_i (\alpha_i - \alpha_i^*)\,K(X_i, X) + b$\par\smallskip $K(X_i, X) = \exp(-\gamma\Vert X_i - X\Vert^2)$}
+  \formula{$z(X) = \sqrt{2/D}\,\cos(W^{\top}X + c)$\par\smallskip $\hat Y = w^{\top}z(X) + b$}
   \vspace{8pt}\footnotesize
-  \destaque{$X_i$}\; pontos de treino que viraram support vectors --- só eles entram na previsão final, o resto é descartado.\par\medskip
-  \destaque{$\alpha_i$, $\alpha_i^*$}\; pesos aprendidos na otimização --- valem zero pra qualquer ponto que caiu dentro do tubo $\varepsilon$.\par\medskip
-  \destaque{$K(X_i, X)$}\; kernel RBF: mede a ``proximidade'' entre o ponto novo X e cada support vector $X_i$ --- o alcance é controlado por gamma.\par\medskip
-  \destaque{b, Y}\; viés (intercepto) e a previsão final: prêmio de risco do mês seguinte.
+  \destaque{$K(X_i, X) = \exp(-\gamma\Vert X_i - X\Vert^2)$}\; kernel RBF: mede a ``proximidade'' entre dois pontos; o alcance é controlado por gamma.\par\medskip
+  \destaque{$z(X)$}\; $D = 256$ features aleatórias de Fourier, com $z(X_i)^{\top}z(X) \approx K(X_i, X)$ (Rahimi e Recht, 2007).\par\medskip
+  \destaque{$W$, $c$}\; sorteados uma vez ($W$ normal com variância $2\gamma$; $c$ uniforme em $[0, 2\pi]$) e não treinados.\par\medskip
+  \destaque{$w$, $b$, $\hat Y$}\; pesos aprendidos e prêmio de risco previsto.
 \end{column}
 \begin{column}{0.52\textwidth}
   \vspace{-6pt}
-  \begin{block}{Como os pesos são estimados: otimização quadrática (QP)}
-    \tiny Diferente do MLP (gradiente iterativo) e do OLS (fórmula fechada), o SVR resolve um problema de otimização convexa: minimiza $\Vert w\Vert^2$ sujeito a manter os erros dentro do tubo $\varepsilon$ (com folga $\xi$ pros pontos que ficam de fora). A solução é única --- não depende de inicialização aleatória --- e esparsa: pontos bem previstos (dentro do tubo) têm peso zero e somem da função final.
+  \begin{block}{Como os pesos são estimados}
+    \tiny O objetivo do SVR, dividido por $Cn$, minimizado por gradiente (Adam, em PyTorch):
+    \[\min_{w,b}\; \tfrac1n\sum_i \max\bigl(0,\,|Y_i - \hat Y_i| - \varepsilon\bigr) + \tfrac{\Vert w\Vert^2}{2Cn}\]
+    $C$, $\varepsilon$ e gamma são escolhidos pelo Optuna (50 tentativas, MSE de validação).
   \end{block}
-  \begin{block}{O que é um kernel?}
-    \tiny Um kernel é uma \textbf{medida de similaridade entre dois pontos}. O modelo nunca usa as observações diretamente só o quanto cada par se parece. Trocar o kernel muda a forma da função que o SVR consegue aprender, sem mudar o algoritmo.\par\smallskip
-    \textbf{Padronização das features:} o RBF mede distância euclidiana, então sem StandardScaler uma feature de escala maior dominaria o kernel de forma arbitrária.
+  \begin{block}{Diferença para o SVR exato}
+    \tiny O SVR exato resolve uma otimização quadrática no problema dual e se define pelos support vectors. \textbf{Aqui o kernel é aproximado e o modelo é linear em $z(X)$}: não há support vectors explícitos.\par\smallskip
+    \textbf{Padronização das features:} o RBF mede distância euclidiana, então sem padronizar uma feature de escala maior dominaria o kernel.
   \end{block}
 \end{column}
 \end{columns}
@@ -546,7 +574,7 @@
   \destaque{$p_n$}\; probabilidade de seguir para o filho esquerdo no nó $n$ ($\sigma$ é a função logística).\par\smallskip
   \destaque{$P_\ell$}\; probabilidade de chegar à folha $\ell$: produto das probabilidades ao longo do caminho.\par\smallskip
   \destaque{$v_\ell$}\; valor previsto na folha $\ell$.\par\smallskip
-  \destaque{$X$, $\hat Y$}\; as 8 features do mês $t$ e o prêmio de risco previsto para $t{+}1$.
+  \destaque{$X$, $\hat Y$}\; as 16 features do mês $t$ e o prêmio de risco previsto para $t{+}1$.
   \par\bigskip\centering
   \begin{tikzpicture}[no/.style={circle,draw=dexpiBlue,thick,inner sep=2pt,font=\tiny},
                       folha/.style={rectangle,draw=dexpiBlue,fill=dexpiBlueLight,inner sep=3pt,font=\tiny},
@@ -567,7 +595,7 @@
     \scriptsize A CART (Breiman et al., 1984) divide o espaço com cortes rígidos, uma variável por nó, escolhidos um de cada vez. Na árvore suave, cada nó combina todas as variáveis e divide a observação em probabilidades, de modo que \textbf{a árvore inteira é derivável e treinada por gradiente} (İrsoy et al., 2012; Frosst e Hinton, 2017).
   \end{block}
   \begin{block}{Configuração usada}
-    \scriptsize Profundidade 4: 15 nós internos e 16 folhas (151 parâmetros). Perda MSE, otimizador Adam, parada antecipada pela validação. Features e alvo padronizados com estatísticas do treino. Sem calibração de hiperparâmetros, uma semente.
+    \scriptsize Profundidade 4: 15 nós internos e 16 folhas (271 parâmetros). Perda MSE, otimizador Adam, parada antecipada pela validação. Features e alvo padronizados com estatísticas do treino. Sem calibração de hiperparâmetros, uma semente.
   \end{block}
 \end{column}
 \end{columns}
@@ -579,8 +607,8 @@
   \formula{$\hat Y = \frac{1}{10}\sum_{k=1}^{10} T_k\!\left(X_{S_k}\right)$}
   \vspace{8pt}\footnotesize
   \destaque{$T_k$}\; árvore suave de profundidade 4.\par\medskip
-  \destaque{$S_k$}\; subconjunto de 4 das 8 features, sorteado uma vez para cada árvore.\par\medskip
-  \destaque{$\hat Y$}\; média das previsões das 10 árvores (910 parâmetros).\par\medskip
+  \destaque{$S_k$}\; subconjunto de 8 das 16 features, sorteado uma vez para cada árvore.\par\medskip
+  \destaque{$\hat Y$}\; média das previsões das 10 árvores (1.510 parâmetros).\par\medskip
   \destaque{Ideia}\; combinar árvores que olham para variáveis diferentes reduz a dependência de uma única estrutura.
 \end{column}
 \begin{column}{0.52\textwidth}
@@ -614,8 +642,8 @@
   \end{block}
   \begin{block}{Entradas usadas}
     \scriptsize
-    \textbf{Mensal:} 6 meses $\times$ as 8 features.\par
-    \textbf{Diária:} 20 pregões $\times$ 2 variáveis (retorno e log do volume financeiro); elegibilidade do mês anterior.
+    \textbf{Mensal:} 6 meses $\times$ as 16 features.\par
+    \textbf{Diária:} 20 pregões $\times$ as mesmas 16 features em janelas móveis; elegibilidade do mês anterior.
   \end{block}
   \begin{block}{Configuração e treino}
     \scriptsize 1 camada com 32 unidades. MSE, Adam (taxa $0{,}001$), parada antecipada com paciência 10, lotes de 256 (mensal) ou 1024 (diário). Sem calibração, uma semente.
@@ -666,7 +694,7 @@
     \scriptsize As redes bidirecionais (Schuster e Paliwal, 1997) leem a sequência nos dois sentidos. Aqui \textbf{a janela termina em $t$}: o sentido inverso só percorre períodos já observados, e o alvo é o período seguinte.
   \end{block}
   \begin{block}{Custo}
-    \scriptsize Mesma configuração da LSTM, com cerca do dobro de parâmetros: 10.817 contra 5.409 no mensal e 9.281 contra 4.641 no diário.
+    \scriptsize Mesma configuração da LSTM, com cerca do dobro de parâmetros: 12.865 contra 6.433.
   \end{block}
 \end{column}
 \end{columns}
@@ -676,27 +704,27 @@
 \section{Resultados}
 
 \begin{frame}{Resultados --- modelo geral (treino único)}
-{\scriptsize Todos os ativos, divisão \textbf{80/10/10} por data. MLP: arquitetura NN3, escolhida na validação.\par}
+{\scriptsize Todos os ativos, 16 features, divisão \textbf{80/10/10} por data. MLP: arquitetura NN1, escolhida na validação.\par}
 \vspace{4pt}
 \centering\scriptsize\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{lrrrrr}
   \linhacab \celcab{MODELO} & \celcab{R$^2$ VAL.} & \celcab{R$^2$ TESTE} & \celcab{R$^2_{\mathrm{zero}}$ TESTE} & \celcab{RANK IC VAL.} & \celcab{RANK IC TESTE}\\
-  Regressão linear & $0{,}000$ & $-0{,}139$ & $-0{,}133$ & $0{,}021$ & $-0{,}054$\\
-  MLP & $0{,}018$ & $-0{,}054$ & $-0{,}048$ & $0{,}086$ & $-0{,}101$\\
-  SVR & $0{,}014$ & $-0{,}377$ & $-0{,}369$ & $0{,}037$ & $-0{,}021$\\
-  Árvore suave & $0{,}001$ & $-0{,}067$ & $-0{,}061$ & $-0{,}002$ & $-0{,}087$\\
-  Floresta suave & $0{,}002$ & $-0{,}054$ & $-0{,}048$ & $-0{,}005$ & $-0{,}074$\\
-  LSTM mensal & $0{,}016$ & $-0{,}060$ & $-0{,}055$ & $0{,}035$ & $0{,}024$\\
-  BiLSTM mensal & $0{,}019$ & $-0{,}025$ & $-0{,}020$ & $0{,}067$ & $0{,}084$\\
+  Regressão linear & $-0{,}004$ & $-0{,}162$ & $-0{,}156$ & $0{,}031$ & $-0{,}138$\\
+  MLP & $0{,}030$ & $-0{,}081$ & $-0{,}075$ & $0{,}039$ & $-0{,}094$\\
+  SVR & $0{,}011$ & $-0{,}022$ & $-0{,}016$ & $0{,}116$ & $0{,}041$\\
+  Árvore suave & $0{,}006$ & $-0{,}023$ & $-0{,}017$ & $0{,}079$ & $-0{,}040$\\
+  Floresta suave & $0{,}010$ & $-0{,}024$ & $-0{,}019$ & $0{,}074$ & $-0{,}024$\\
+  LSTM mensal & $0{,}017$ & $-0{,}082$ & $-0{,}076$ & $0{,}032$ & $-0{,}056$\\
+  BiLSTM mensal & $0{,}019$ & $-0{,}035$ & $-0{,}030$ & $0{,}029$ & $0{,}004$\\
   \midrule
-  LSTM diário & $-0{,}001$ & $0{,}001$ & $0{,}002$ & $0{,}013$ & $0{,}006$\\
-  BiLSTM diário & $-0{,}001$ & $0{,}002$ & $0{,}002$ & $-0{,}015$ & $0{,}019$\\
+  LSTM diário & $0{,}000$ & $-0{,}001$ & $-0{,}001$ & $-0{,}008$ & $0{,}003$\\
+  BiLSTM diário & $-0{,}004$ & $-0{,}004$ & $-0{,}004$ & $-0{,}008$ & $0{,}006$\\
   \bottomrule
 \end{tabular}\par
-\legenda{R$^2_{\mathrm{zero}}$ compara com a previsão zero (Gu, Kelly e Xiu). Rank IC: correlação de Spearman entre ativos em cada data, depois a média. Diários não são comparáveis com os mensais. Árvore, floresta, LSTM e BiLSTM: hiperparâmetros fixos, uma semente.}
+\legenda{R$^2_{\mathrm{zero}}$ compara com a previsão zero (Gu, Kelly e Xiu). Rank IC: correlação de Spearman entre ativos em cada data, depois a média. Diários não são comparáveis com os mensais. Árvore, floresta, LSTM e BiLSTM: hiperparâmetros fixos. Uma semente em todos.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{No horizonte mensal, o R$^2$ de teste é negativo em todos os modelos}, apesar de positivo (e pequeno) na validação. No diário, fica próximo de zero. O teste mensal tem só 7 meses.
+  \scriptsize \textbf{O R$^2$ de teste é negativo em todos os modelos}: nenhum supera a previsão zero fora da amostra. No mensal, o menos negativo são SVR, árvore e floresta (perto de $-0{,}02$); a validação é positiva (e pequena), exceto na regressão linear. O teste mensal tem só 7 meses.
 \end{block}
 \end{frame}
 
@@ -725,22 +753,22 @@
 \begin{tabular}{lrrrrrrrr}
   \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{R$^2$ SEM NOV.}}\\
   \linhacab \celcab{MODELO} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.}\\
-  Regressão linear & $-0{,}139$ & $-0{,}128$ & $-0{,}133$ & $-0{,}122$ & $-0{,}054$ & $-0{,}038$ & $-0{,}096$ & $-0{,}093$\\
-  MLP & $-0{,}054$ & $-0{,}071$ & $-0{,}048$ & $-0{,}065$ & $-0{,}101$ & $-0{,}077$ & $-0{,}097$ & $-0{,}018$\\
-  SVR & $-0{,}377$ & $-0{,}026$ & $-0{,}369$ & $-0{,}021$ & $-0{,}021$ & $0{,}038$ & $-0{,}106$ & $-0{,}075$\\
-  Árvore suave & $-0{,}067$ & $-0{,}009$ & $-0{,}061$ & $-0{,}003$ & $-0{,}087$ & $-0{,}087$ & $-0{,}085$ & $-0{,}077$\\
-  Floresta suave & $-0{,}054$ & $-0{,}011$ & $-0{,}048$ & $-0{,}005$ & $-0{,}074$ & $-0{,}036$ & $-0{,}086$ & $-0{,}079$\\
-  LSTM mensal & $-0{,}060$ & $-0{,}097$ & $-0{,}055$ & $-0{,}091$ & $0{,}024$ & $0{,}062$ & $-0{,}052$ & $-0{,}051$\\
-  BiLSTM mensal & $-0{,}025$ & $-0{,}046$ & $-0{,}020$ & $-0{,}040$ & $0{,}084$ & $0{,}036$ & $-0{,}046$ & $-0{,}049$\\
+  Regressão linear & $-0{,}162$ & $-0{,}108$ & $-0{,}156$ & $-0{,}102$ & $-0{,}138$ & $-0{,}107$ & $-0{,}109$ & $-0{,}111$\\
+  MLP & $-0{,}081$ & $-0{,}030$ & $-0{,}075$ & $-0{,}024$ & $-0{,}094$ & $-0{,}020$ & $-0{,}153$ & $-0{,}123$\\
+  SVR & $-0{,}022$ & $-0{,}075$ & $-0{,}016$ & $-0{,}069$ & $0{,}041$ & $-0{,}012$ & $-0{,}085$ & $-0{,}094$\\
+  Árvore suave & $-0{,}023$ & $-0{,}047$ & $-0{,}017$ & $-0{,}041$ & $-0{,}040$ & $-0{,}072$ & $-0{,}074$ & $-0{,}084$\\
+  Floresta suave & $-0{,}024$ & $-0{,}014$ & $-0{,}019$ & $-0{,}008$ & $-0{,}024$ & $-0{,}056$ & $-0{,}071$ & $-0{,}084$\\
+  LSTM mensal & $-0{,}082$ & $-0{,}022$ & $-0{,}076$ & $-0{,}017$ & $-0{,}056$ & $-0{,}015$ & $-0{,}056$ & $-0{,}056$\\
+  BiLSTM mensal & $-0{,}035$ & $-0{,}101$ & $-0{,}030$ & $-0{,}096$ & $0{,}004$ & $0{,}002$ & $-0{,}063$ & $-0{,}075$\\
   \midrule
-  LSTM diário & $0{,}001$ & $0{,}008$ & $0{,}002$ & $0{,}008$ & $0{,}007$ & $0{,}020$ & $0{,}000$ & $0{,}003$\\
-  BiLSTM diário & $0{,}002$ & $0{,}004$ & $0{,}002$ & $0{,}005$ & $0{,}019$ & $0{,}023$ & $-0{,}002$ & $-0{,}003$\\
+  LSTM diário & $-0{,}001$ & $-0{,}004$ & $-0{,}001$ & $-0{,}004$ & $0{,}002$ & $-0{,}002$ & $-0{,}003$ & $-0{,}003$\\
+  BiLSTM diário & $-0{,}004$ & $-0{,}008$ & $-0{,}004$ & $-0{,}008$ & $0{,}006$ & $0{,}008$ & $-0{,}003$ & $-0{,}002$\\
   \bottomrule
 \end{tabular}\par
 \legenda{Mesmas linhas de teste nos dois protocolos. EXP.: pesos reestimados com treino $+$ validação. Uma semente. Diários não são comparáveis com os mensais.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Nenhum modelo mensal passa a ter R$^2$ de teste positivo; 4 de 7 melhoram.} O ganho de SVR, árvore e floresta vem sobretudo de nov/2026 e de previsões menos dispersas, não de uma previsão claramente melhor. Com 7 meses de teste, um mês decide a comparação.
+  \scriptsize \textbf{Nenhum modelo passa a ter R$^2$ de teste positivo.} Entre os mensais, 4 de 7 melhoram e 3 pioram: não há ganho sistemático. Com 7 meses de teste, um mês pesa muito na comparação.
 \end{block}
 \end{frame}
 
@@ -748,25 +776,25 @@
 \centering\scriptsize\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{lrccccc}
   \linhacab \celcab{GRUPO} & \celcab{N TREINO} & \celcab{NN1} & \celcab{NN2} & \celcab{NN3} & \celcab{NN4} & \celcab{NN5}\\
-  GERAL & 6983 & $13{,}34$ & $13{,}32$ & \valpos{$13{,}02$} & $13{,}11$ & $13{,}19$\\
+  GERAL & 6983 & \valpos{$12{,}86$} & $13{,}02$ & $13{,}14$ & $13{,}05$ & $13{,}26$\\
   \midrule
-  Basic Materials & 758 & $14{,}87$ & $14{,}05$ & $13{,}88$ & \valpos{$13{,}70$} & $14{,}10$\\
-  Communication Services & 208 & $11{,}96$ & $12{,}79$ & $11{,}92$ & \valpos{$11{,}72$} & $12{,}39$\\
-  Consumer Cyclical & 1180 & $11{,}18$ & $10{,}53$ & $10{,}63$ & $9{,}90$ & \valpos{$9{,}89$}\\
-  Consumer Defensive & 601 & $18{,}15$ & $17{,}34$ & \valpos{$15{,}15$} & $18{,}02$ & $16{,}94$\\
-  Energy & 403 & $11{,}28$ & \valpos{$10{,}79$} & $11{,}14$ & $10{,}86$ & $11{,}19$\\
-  Financial Services & 811 & $9{,}47$ & $9{,}40$ & $8{,}73$ & $8{,}61$ & \valpos{$8{,}38$}\\
-  Healthcare & 410 & $14{,}06$ & $13{,}62$ & $13{,}94$ & \valpos{$13{,}44$} & $13{,}71$\\
-  Industrials & 1222 & $18{,}39$ & $18{,}62$ & $18{,}38$ & \valpos{$17{,}66$} & $19{,}24$\\
-  Real Estate & 531 & $17{,}21$ & $16{,}97$ & $16{,}26$ & \valpos{$15{,}60$} & $16{,}30$\\
-  Technology & 163 & $12{,}02$ & $10{,}92$ & $14{,}52$ & \valpos{$7{,}06$} & $12{,}72$\\
-  Utilities & 694 & $4{,}80$ & $4{,}01$ & $3{,}88$ & \valpos{$3{,}76$} & $3{,}80$\\
+  Basic Materials & 758 & $14{,}43$ & $14{,}51$ & $14{,}73$ & $14{,}13$ & \valpos{$13{,}92$}\\
+  Communication Services & 208 & $13{,}46$ & $12{,}39$ & $12{,}67$ & \valpos{$12{,}12$} & $12{,}36$\\
+  Consumer Cyclical & 1180 & $11{,}45$ & $10{,}25$ & $10{,}62$ & $10{,}11$ & \valpos{$9{,}88$}\\
+  Consumer Defensive & 601 & $22{,}66$ & \valpos{$16{,}79$} & $24{,}52$ & $17{,}47$ & $18{,}02$\\
+  Energy & 403 & $12{,}22$ & \valpos{$9{,}87$} & $12{,}76$ & $11{,}45$ & $11{,}10$\\
+  Financial Services & 811 & $9{,}76$ & $9{,}42$ & $10{,}11$ & \valpos{$8{,}86$} & $8{,}88$\\
+  Healthcare & 410 & $15{,}92$ & $15{,}95$ & $17{,}38$ & $14{,}36$ & \valpos{$14{,}10$}\\
+  Industrials & 1222 & $19{,}46$ & $19{,}47$ & $19{,}45$ & \valpos{$18{,}40$} & $20{,}10$\\
+  Real Estate & 531 & $16{,}89$ & $17{,}71$ & $16{,}28$ & $17{,}03$ & \valpos{$15{,}85$}\\
+  Technology & 163 & $13{,}10$ & \valpos{$9{,}21$} & $11{,}52$ & $12{,}20$ & $12{,}24$\\
+  Utilities & 694 & $6{,}96$ & $4{,}99$ & $5{,}42$ & $4{,}04$ & \valpos{$3{,}79$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{MSE de validação ($\times 1000$) da melhor das 50 tentativas de cada arquitetura. Em azul, a menor da linha.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{NN4 é a mais escolhida (7 de 12 grupos); NN1 não é escolhida em nenhum.} O modelo geral usa NN3. Em vários grupos a diferença entre arquiteturas é pequena.
+  \scriptsize \textbf{NN5 é a mais escolhida (5 de 12 grupos), seguida de NN4 e NN2 (3 cada); o modelo geral usa NN1 e NN3 não é escolhida.} Em vários grupos a diferença entre arquiteturas é pequena.
 \end{block}
 \end{frame}
 
@@ -775,23 +803,23 @@
 \begin{tabular}{lrrrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 113 & $-0{,}037$ & \valpos{$-0{,}032$} & $-0{,}010$ & \valpos{$0{,}016$} & $-0{,}087$ & \valpos{$0{,}016$}\\
-  Communication Services & 28 & \valpos{$-0{,}033$} & $-0{,}162$ & $-0{,}011$ & \valpos{$0{,}052$} & $-0{,}045$ & \valpos{$-0{,}019$}\\
-  Consumer Cyclical & 161 & \valpos{$-0{,}032$} & $-0{,}092$ & $-0{,}049$ & \valpos{$-0{,}004$} & $-0{,}077$ & \valpos{$0{,}000$}\\
-  Consumer Defensive & 76 & \valpos{$-0{,}040$} & $-0{,}110$ & $-0{,}010$ & \valpos{$0{,}159$} & $-0{,}014$ & \valpos{$0{,}007$}\\
-  Energy & 56 & $-0{,}051$ & \valpos{$-0{,}041$} & $-0{,}055$ & \valpos{$0{,}028$} & $-0{,}035$ & \valpos{$0{,}045$}\\
-  Financial Services & 111 & \valpos{$-0{,}008$} & $-0{,}057$ & $-0{,}003$ & \valpos{$0{,}056$} & $-0{,}105$ & \valpos{$-0{,}001$}\\
-  Healthcare & 57 & $-0{,}039$ & \valpos{$-0{,}020$} & $-0{,}008$ & \valpos{$0{,}047$} & $0{,}048$ & \valpos{$0{,}063$}\\
-  Industrials & 157 & \valpos{$0{,}042$} & $0{,}039$ & $0{,}057$ & \valpos{$0{,}121$} & \valpos{$0{,}134$} & $0{,}099$\\
-  Real Estate & 85 & \valpos{$-0{,}042$} & $-0{,}091$ & $-0{,}001$ & \valpos{$0{,}016$} & $-0{,}043$ & \valpos{$0{,}047$}\\
-  Technology & 16 & \valpos{$-0{,}124$} & $-0{,}216$ & $-0{,}042$ & \valpos{$0{,}423$} & $-0{,}031$ & \valpos{$0{,}000$}\\
-  Utilities & 93 & \valpos{$-0{,}279$} & $-0{,}324$ & $-0{,}237$ & \valpos{$0{,}008$} & $-0{,}283$ & \valpos{$-0{,}084$}\\
+  Basic Materials & 113 & \valpos{$-0{,}045$} & $-0{,}046$ & $-0{,}032$ & \valpos{$0{,}000$} & $-0{,}031$ & \valpos{$-0{,}013$}\\
+  Communication Services & 28 & \valpos{$-0{,}050$} & $-0{,}156$ & $-0{,}100$ & \valpos{$0{,}020$} & $-0{,}003$ & \valpos{$0{,}000$}\\
+  Consumer Cyclical & 161 & \valpos{$0{,}001$} & $-0{,}060$ & $-0{,}012$ & \valpos{$-0{,}003$} & $-0{,}024$ & \valpos{$0{,}008$}\\
+  Consumer Defensive & 76 & \valpos{$-0{,}053$} & $-0{,}451$ & $0{,}021$ & \valpos{$0{,}068$} & $-0{,}010$ & \valpos{$0{,}007$}\\
+  Energy & 56 & \valpos{$-0{,}029$} & $-0{,}257$ & $-0{,}009$ & \valpos{$0{,}111$} & $-0{,}039$ & \valpos{$0{,}000$}\\
+  Financial Services & 111 & \valpos{$-0{,}008$} & $-0{,}237$ & \valpos{$0{,}012$} & $0{,}002$ & $0{,}004$ & \valpos{$0{,}022$}\\
+  Healthcare & 57 & \valpos{$-0{,}102$} & $-0{,}210$ & $-0{,}023$ & \valpos{$0{,}000$} & \valpos{$0{,}008$} & $-0{,}006$\\
+  Industrials & 157 & $0{,}052$ & \valpos{$0{,}067$} & \valpos{$0{,}106$} & $0{,}085$ & $0{,}025$ & \valpos{$0{,}109$}\\
+  Real Estate & 85 & \valpos{$-0{,}061$} & $-0{,}145$ & $-0{,}006$ & \valpos{$0{,}000$} & $-0{,}009$ & \valpos{$0{,}000$}\\
+  Technology & 16 & \valpos{$-0{,}065$} & $-0{,}103$ & $-0{,}056$ & \valpos{$0{,}248$} & $-0{,}054$ & \valpos{$0{,}036$}\\
+  Utilities & 93 & \valpos{$-0{,}422$} & $-1{,}625$ & $-0{,}408$ & \valpos{$0{,}000$} & $-0{,}281$ & \valpos{$-0{,}201$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 11 de 11 setores no MLP, 10 no SVR e 3 na regressão linear.} É na validação que se escolhe entre os dois.
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 10 de 11 setores no SVR, 9 no MLP e 1 na regressão linear.} É na validação que se escolhe entre os dois.
 \end{block}
 \end{frame}
 
@@ -800,23 +828,23 @@
 \begin{tabular}{lrrrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 98 & \valpos{$0{,}012$} & $-0{,}101$ & \valpos{$-0{,}008$} & $-0{,}545$ & \valpos{$-0{,}017$} & $-0{,}120$\\
-  Communication Services & 24 & \valpos{$-0{,}073$} & $-0{,}347$ & \valpos{$-0{,}016$} & $-0{,}156$ & $-0{,}205$ & \valpos{$-0{,}007$}\\
-  Consumer Cyclical & 124 & \valpos{$-0{,}136$} & $-0{,}304$ & $-0{,}056$ & \valpos{$-0{,}034$} & $-0{,}356$ & \valpos{$-0{,}023$}\\
-  Consumer Defensive & 77 & $-0{,}161$ & \valpos{$0{,}121$} & $-0{,}055$ & \valpos{$-0{,}041$} & $-0{,}536$ & \valpos{$0{,}000$}\\
-  Energy & 49 & $-0{,}079$ & \valpos{$0{,}097$} & $-0{,}062$ & \valpos{$0{,}034$} & $-0{,}186$ & \valpos{$0{,}003$}\\
-  Financial Services & 105 & \valpos{$-0{,}153$} & $-0{,}217$ & $-0{,}067$ & \valpos{$-0{,}044$} & $-0{,}398$ & \valpos{$-0{,}014$}\\
-  Healthcare & 52 & $-0{,}078$ & \valpos{$0{,}000$} & $-0{,}031$ & \valpos{$0{,}192$} & $-0{,}087$ & \valpos{$-0{,}047$}\\
-  Industrials & 127 & $-0{,}230$ & \valpos{$-0{,}133$} & \valpos{$-0{,}070$} & $-0{,}304$ & $-0{,}649$ & \valpos{$-0{,}456$}\\
-  Real Estate & 76 & $-0{,}198$ & \valpos{$-0{,}036$} & \valpos{$-0{,}093$} & $-0{,}162$ & $-0{,}526$ & \valpos{$-0{,}070$}\\
-  Technology & 14 & \valpos{$-0{,}127$} & $-0{,}280$ & \valpos{$-0{,}054$} & $-0{,}821$ & $-0{,}298$ & \valpos{$-0{,}063$}\\
-  Utilities & 85 & $-0{,}213$ & \valpos{$0{,}067$} & \valpos{$-0{,}127$} & $-0{,}240$ & $-0{,}407$ & \valpos{$-0{,}050$}\\
+  Basic Materials & 98 & \valpos{$-0{,}035$} & $-0{,}192$ & \valpos{$-0{,}020$} & $-0{,}131$ & \valpos{$-0{,}030$} & $-0{,}068$\\
+  Communication Services & 24 & \valpos{$0{,}036$} & $-0{,}214$ & \valpos{$0{,}074$} & $-0{,}135$ & \valpos{$0{,}002$} & $-0{,}003$\\
+  Consumer Cyclical & 124 & \valpos{$-0{,}150$} & $-0{,}234$ & $-0{,}072$ & \valpos{$0{,}000$} & $-0{,}025$ & \valpos{$-0{,}006$}\\
+  Consumer Defensive & 77 & $-0{,}187$ & \valpos{$0{,}230$} & $-0{,}127$ & \valpos{$0{,}099$} & $-0{,}029$ & \valpos{$0{,}001$}\\
+  Energy & 49 & $-0{,}128$ & \valpos{$0{,}051$} & \valpos{$-0{,}116$} & $-0{,}730$ & $-0{,}028$ & \valpos{$-0{,}020$}\\
+  Financial Services & 105 & \valpos{$-0{,}161$} & $-0{,}266$ & \valpos{$-0{,}049$} & $-0{,}075$ & \valpos{$-0{,}022$} & $-0{,}053$\\
+  Healthcare & 52 & $-0{,}122$ & \valpos{$-0{,}058$} & $-0{,}141$ & \valpos{$-0{,}003$} & $-0{,}005$ & \valpos{$0{,}002$}\\
+  Industrials & 127 & $-0{,}264$ & \valpos{$-0{,}111$} & $-0{,}085$ & \valpos{$-0{,}042$} & \valpos{$-0{,}031$} & $-0{,}071$\\
+  Real Estate & 76 & $-0{,}211$ & \valpos{$-0{,}151$} & $-0{,}078$ & \valpos{$-0{,}043$} & $-0{,}047$ & \valpos{$-0{,}042$}\\
+  Technology & 14 & \valpos{$-0{,}225$} & $-0{,}485$ & $-0{,}362$ & \valpos{$-0{,}145$} & \valpos{$-0{,}044$} & $-0{,}217$\\
+  Utilities & 85 & $-0{,}158$ & \valpos{$0{,}286$} & \valpos{$-0{,}082$} & $-0{,}154$ & $-0{,}022$ & \valpos{$-0{,}016$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{A vantagem do MLP setorial não se confirma: vence em 5 de 11 setores} (SVR: 10; linear: 6). Setores pequenos são instáveis: em Technology, o MLP setorial passa de R$^2$ $0{,}42$ na validação para $-0{,}82$ no teste.
+  \scriptsize \textbf{A vantagem na validação não se confirma: no teste o setorial vence em 6 de 11 setores} (linear, MLP e SVR). Setores pequenos são instáveis: em Energy, o MLP setorial passa de R$^2$ $0{,}11$ na validação para $-0{,}73$ no teste.
 \end{block}
 \end{frame}
 
@@ -825,23 +853,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE SUAVE}} & \multicolumn{2}{c}{\celcab{FLORESTA SUAVE}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 113 & $-0{,}043$ & \valpos{$-0{,}033$} & $-0{,}042$ & \valpos{$-0{,}032$}\\
-  Communication Services & 28 & $-0{,}026$ & \valpos{$-0{,}014$} & \valpos{$-0{,}012$} & $-0{,}013$\\
-  Consumer Cyclical & 161 & $-0{,}028$ & \valpos{$-0{,}004$} & $-0{,}031$ & \valpos{$-0{,}003$}\\
-  Consumer Defensive & 76 & $-0{,}005$ & \valpos{$-0{,}003$} & $-0{,}005$ & \valpos{$-0{,}003$}\\
-  Energy & 56 & $-0{,}072$ & \valpos{$-0{,}043$} & $-0{,}077$ & \valpos{$-0{,}045$}\\
-  Financial Services & 111 & $-0{,}015$ & \valpos{$-0{,}009$} & $-0{,}014$ & \valpos{$-0{,}008$}\\
-  Healthcare & 57 & \valpos{$-0{,}017$} & $-0{,}022$ & \valpos{$-0{,}013$} & $-0{,}022$\\
-  Industrials & 157 & $0{,}024$ & \valpos{$0{,}034$} & \valpos{$0{,}025$} & $0{,}013$\\
-  Real Estate & 85 & $-0{,}018$ & \valpos{$-0{,}002$} & $-0{,}016$ & \valpos{$-0{,}002$}\\
-  Technology & 16 & $-0{,}087$ & \valpos{$-0{,}021$} & $-0{,}082$ & \valpos{$-0{,}020$}\\
-  Utilities & 93 & $-0{,}331$ & \valpos{$-0{,}248$} & $-0{,}337$ & \valpos{$-0{,}250$}\\
+  Basic Materials & 113 & $-0{,}033$ & \valpos{$-0{,}032$} & $-0{,}033$ & \valpos{$-0{,}033$}\\
+  Communication Services & 28 & \valpos{$-0{,}019$} & $-0{,}021$ & \valpos{$-0{,}017$} & $-0{,}019$\\
+  Consumer Cyclical & 161 & $-0{,}010$ & \valpos{$-0{,}003$} & $-0{,}009$ & \valpos{$-0{,}003$}\\
+  Consumer Defensive & 76 & $-0{,}008$ & \valpos{$-0{,}003$} & \valpos{$0{,}001$} & $-0{,}002$\\
+  Energy & 56 & $-0{,}056$ & \valpos{$-0{,}045$} & $-0{,}057$ & \valpos{$-0{,}044$}\\
+  Financial Services & 111 & \valpos{$-0{,}003$} & $-0{,}008$ & \valpos{$0{,}004$} & $-0{,}007$\\
+  Healthcare & 57 & \valpos{$-0{,}005$} & $-0{,}023$ & \valpos{$-0{,}010$} & $-0{,}022$\\
+  Industrials & 157 & $0{,}026$ & \valpos{$0{,}056$} & $0{,}036$ & \valpos{$0{,}050$}\\
+  Real Estate & 85 & $-0{,}023$ & \valpos{$-0{,}002$} & $-0{,}024$ & \valpos{$-0{,}002$}\\
+  Technology & 16 & $-0{,}035$ & \valpos{$-0{,}020$} & $-0{,}021$ & \valpos{$-0{,}020$}\\
+  Utilities & 93 & $-0{,}405$ & \valpos{$-0{,}249$} & $-0{,}394$ & \valpos{$-0{,}248$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 10 de 11 setores na árvore e em 8 na floresta.}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 8 de 11 setores na árvore e em 7 na floresta.}
 \end{block}
 \end{frame}
 
@@ -850,23 +878,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE SUAVE}} & \multicolumn{2}{c}{\celcab{FLORESTA SUAVE}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 98 & \valpos{$-0{,}010$} & $-0{,}045$ & \valpos{$-0{,}018$} & $-0{,}045$\\
-  Communication Services & 24 & \valpos{$-0{,}035$} & $-0{,}047$ & \valpos{$-0{,}023$} & $-0{,}061$\\
-  Consumer Cyclical & 124 & $-0{,}064$ & \valpos{$-0{,}001$} & $-0{,}053$ & \valpos{$-0{,}001$}\\
-  Consumer Defensive & 77 & $-0{,}088$ & \valpos{$-0{,}001$} & $-0{,}066$ & \valpos{$0{,}000$}\\
-  Energy & 49 & $-0{,}047$ & \valpos{$-0{,}020$} & $-0{,}032$ & \valpos{$-0{,}019$}\\
-  Financial Services & 105 & $-0{,}083$ & \valpos{$-0{,}006$} & $-0{,}064$ & \valpos{$-0{,}007$}\\
-  Healthcare & 52 & $-0{,}033$ & \valpos{$-0{,}001$} & $-0{,}027$ & \valpos{$-0{,}001$}\\
-  Industrials & 127 & \valpos{$-0{,}098$} & $-0{,}219$ & \valpos{$-0{,}082$} & $-0{,}102$\\
-  Real Estate & 76 & $-0{,}122$ & \valpos{$-0{,}030$} & $-0{,}101$ & \valpos{$-0{,}031$}\\
-  Technology & 14 & $-0{,}074$ & \valpos{$-0{,}012$} & $-0{,}052$ & \valpos{$-0{,}012$}\\
-  Utilities & 85 & $-0{,}105$ & \valpos{$-0{,}009$} & $-0{,}086$ & \valpos{$-0{,}009$}\\
+  Basic Materials & 98 & \valpos{$-0{,}030$} & $-0{,}045$ & \valpos{$-0{,}023$} & $-0{,}045$\\
+  Communication Services & 24 & \valpos{$0{,}026$} & $-0{,}035$ & \valpos{$0{,}026$} & $-0{,}037$\\
+  Consumer Cyclical & 124 & $-0{,}029$ & \valpos{$-0{,}001$} & $-0{,}029$ & \valpos{$-0{,}011$}\\
+  Consumer Defensive & 77 & $-0{,}036$ & \valpos{$-0{,}001$} & $-0{,}036$ & \valpos{$0{,}003$}\\
+  Energy & 49 & \valpos{$-0{,}014$} & $-0{,}020$ & \valpos{$-0{,}017$} & $-0{,}019$\\
+  Financial Services & 105 & $-0{,}017$ & \valpos{$-0{,}006$} & $-0{,}018$ & \valpos{$-0{,}010$}\\
+  Healthcare & 52 & $-0{,}007$ & \valpos{$-0{,}001$} & $-0{,}013$ & \valpos{$0{,}000$}\\
+  Industrials & 127 & \valpos{$-0{,}034$} & $-0{,}048$ & $-0{,}039$ & \valpos{$0{,}013$}\\
+  Real Estate & 76 & $-0{,}044$ & \valpos{$-0{,}031$} & $-0{,}050$ & \valpos{$-0{,}030$}\\
+  Technology & 14 & $-0{,}067$ & \valpos{$-0{,}012$} & $-0{,}055$ & \valpos{$-0{,}012$}\\
+  Utilities & 85 & $-0{,}017$ & \valpos{$-0{,}009$} & \valpos{$-0{,}006$} & $-0{,}009$\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: linhas do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 8 de 11 setores na árvore e em 8 na floresta.} Nenhum modelo setorial tem R$^2$ positivo: vencer aqui é apenas errar menos.
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 7 de 11 setores na árvore e em 7 na floresta.} O setorial tem R$^2$ positivo em nenhum setor na árvore e em 2 na floresta: vencer é, em geral, apenas errar menos.
 \end{block}
 \end{frame}
 
@@ -875,23 +903,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LSTM MENSAL}} & \multicolumn{2}{c}{\celcab{BiLSTM MENSAL}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 113 & $-0{,}059$ & \valpos{$-0{,}053$} & $-0{,}066$ & \valpos{$-0{,}052$}\\
-  Communication Services & 28 & \valpos{$-0{,}001$} & $-0{,}034$ & \valpos{$0{,}016$} & $0{,}005$\\
-  Consumer Cyclical & 161 & $-0{,}024$ & \valpos{$-0{,}012$} & $-0{,}024$ & \valpos{$0{,}009$}\\
-  Consumer Defensive & 76 & \valpos{$0{,}023$} & $-0{,}002$ & \valpos{$0{,}036$} & $0{,}024$\\
-  Energy & 56 & $-0{,}072$ & \valpos{$-0{,}050$} & $-0{,}058$ & \valpos{$-0{,}052$}\\
-  Financial Services & 111 & $-0{,}024$ & \valpos{$0{,}018$} & $-0{,}019$ & \valpos{$0{,}017$}\\
-  Healthcare & 57 & $-0{,}056$ & \valpos{$-0{,}030$} & $-0{,}069$ & \valpos{$-0{,}039$}\\
-  Industrials & 157 & \valpos{$0{,}076$} & $0{,}066$ & \valpos{$0{,}081$} & $0{,}075$\\
-  Real Estate & 85 & \valpos{$-0{,}003$} & $-0{,}013$ & $-0{,}005$ & \valpos{$-0{,}002$}\\
-  Technology & 16 & $-0{,}076$ & \valpos{$0{,}008$} & $-0{,}061$ & \valpos{$-0{,}011$}\\
-  Utilities & 93 & \valpos{$-0{,}289$} & $-0{,}305$ & $-0{,}257$ & \valpos{$-0{,}235$}\\
+  Basic Materials & 113 & $-0{,}072$ & \valpos{$-0{,}065$} & $-0{,}055$ & \valpos{$-0{,}045$}\\
+  Communication Services & 28 & \valpos{$-0{,}019$} & $-0{,}080$ & \valpos{$-0{,}017$} & $-0{,}018$\\
+  Consumer Cyclical & 161 & \valpos{$0{,}032$} & $0{,}014$ & $-0{,}014$ & \valpos{$-0{,}010$}\\
+  Consumer Defensive & 76 & \valpos{$0{,}030$} & $-0{,}035$ & \valpos{$0{,}058$} & $0{,}002$\\
+  Energy & 56 & \valpos{$-0{,}011$} & $-0{,}081$ & $-0{,}056$ & \valpos{$-0{,}020$}\\
+  Financial Services & 111 & $-0{,}037$ & \valpos{$-0{,}021$} & $0{,}005$ & \valpos{$0{,}034$}\\
+  Healthcare & 57 & $-0{,}139$ & \valpos{$-0{,}081$} & $-0{,}071$ & \valpos{$-0{,}050$}\\
+  Industrials & 157 & \valpos{$0{,}090$} & $0{,}072$ & \valpos{$0{,}076$} & $0{,}067$\\
+  Real Estate & 85 & \valpos{$-0{,}022$} & $-0{,}034$ & $-0{,}029$ & \valpos{$-0{,}025$}\\
+  Technology & 16 & $-0{,}018$ & \valpos{$-0{,}012$} & \valpos{$-0{,}031$} & $-0{,}054$\\
+  Utilities & 93 & \valpos{$-0{,}413$} & $-0{,}503$ & $-0{,}364$ & \valpos{$-0{,}216$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 6 de 11 setores no LSTM e em 8 no BiLSTM.}
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 4 de 11 setores no LSTM e em 7 no BiLSTM.}
 \end{block}
 \end{frame}
 
@@ -900,23 +928,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LSTM MENSAL}} & \multicolumn{2}{c}{\celcab{BiLSTM MENSAL}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 98 & \valpos{$0{,}017$} & $-0{,}023$ & \valpos{$0{,}007$} & $-0{,}013$\\
-  Communication Services & 24 & \valpos{$-0{,}042$} & $-0{,}096$ & \valpos{$-0{,}035$} & $-0{,}080$\\
-  Consumer Cyclical & 124 & $-0{,}065$ & \valpos{$-0{,}008$} & $-0{,}036$ & \valpos{$-0{,}012$}\\
-  Consumer Defensive & 72 & $-0{,}075$ & \valpos{$0{,}012$} & $-0{,}022$ & \valpos{$0{,}047$}\\
-  Energy & 49 & $-0{,}042$ & \valpos{$-0{,}013$} & $-0{,}019$ & \valpos{$-0{,}014$}\\
-  Financial Services & 105 & $-0{,}056$ & \valpos{$-0{,}029$} & \valpos{$-0{,}001$} & $-0{,}021$\\
-  Healthcare & 52 & $-0{,}030$ & \valpos{$0{,}014$} & $-0{,}019$ & \valpos{$0{,}001$}\\
-  Industrials & 127 & $-0{,}097$ & \valpos{$-0{,}091$} & $-0{,}046$ & \valpos{$-0{,}043$}\\
-  Real Estate & 76 & $-0{,}114$ & \valpos{$-0{,}016$} & $-0{,}058$ & \valpos{$-0{,}027$}\\
-  Technology & 14 & $-0{,}063$ & \valpos{$-0{,}061$} & $-0{,}026$ & \valpos{$-0{,}015$}\\
-  Utilities & 85 & $-0{,}097$ & \valpos{$-0{,}006$} & $-0{,}044$ & \valpos{$-0{,}022$}\\
+  Basic Materials & 98 & \valpos{$0{,}007$} & $-0{,}035$ & \valpos{$-0{,}018$} & $-0{,}065$\\
+  Communication Services & 24 & \valpos{$0{,}084$} & $-0{,}130$ & \valpos{$0{,}025$} & $-0{,}106$\\
+  Consumer Cyclical & 124 & $-0{,}087$ & \valpos{$-0{,}019$} & \valpos{$-0{,}051$} & $-0{,}079$\\
+  Consumer Defensive & 72 & $-0{,}097$ & \valpos{$0{,}029$} & $-0{,}045$ & \valpos{$0{,}009$}\\
+  Energy & 49 & $-0{,}084$ & \valpos{$-0{,}005$} & \valpos{$-0{,}010$} & $-0{,}018$\\
+  Financial Services & 105 & $-0{,}030$ & \valpos{$-0{,}017$} & \valpos{$0{,}015$} & $0{,}005$\\
+  Healthcare & 52 & $-0{,}095$ & \valpos{$-0{,}003$} & $-0{,}045$ & \valpos{$-0{,}001$}\\
+  Industrials & 127 & $-0{,}137$ & \valpos{$0{,}029$} & $-0{,}048$ & \valpos{$0{,}003$}\\
+  Real Estate & 76 & $-0{,}129$ & \valpos{$-0{,}002$} & \valpos{$-0{,}084$} & $-0{,}091$\\
+  Technology & 14 & $-0{,}122$ & \valpos{$0{,}052$} & $-0{,}045$ & \valpos{$-0{,}006$}\\
+  Utilities & 85 & $-0{,}052$ & \valpos{$0{,}015$} & \valpos{$-0{,}022$} & $-0{,}063$\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 9 de 11 setores no LSTM e em 8 no BiLSTM.} O setorial tem R$^2$ positivo em só 2 setores no LSTM e 2 no BiLSTM.
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 9 de 11 setores no LSTM e em 4 no BiLSTM.} O setorial tem R$^2$ positivo em 4 setores no LSTM e 3 no BiLSTM.
 \end{block}
 \end{frame}
 
@@ -925,23 +953,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LSTM DIÁRIO}} & \multicolumn{2}{c}{\celcab{BiLSTM DIÁRIO}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 2280 & $-0{,}0022$ & \valpos{$-0{,}0005$} & $-0{,}0050$ & \valpos{$-0{,}0005$}\\
-  Communication Services & 601 & \valpos{$-0{,}0004$} & $-0{,}0005$ & \valpos{$0{,}0056$} & $0{,}0034$\\
-  Consumer Cyclical & 3397 & $0{,}0011$ & \valpos{$0{,}0019$} & $0{,}0009$ & \valpos{$0{,}0020$}\\
-  Consumer Defensive & 1745 & $-0{,}0010$ & \valpos{$0{,}0001$} & $-0{,}0008$ & \valpos{$-0{,}0006$}\\
-  Energy & 1162 & $-0{,}0071$ & \valpos{$-0{,}0004$} & $-0{,}0077$ & \valpos{$0{,}0001$}\\
-  Financial Services & 2285 & $-0{,}0028$ & \valpos{$-0{,}0004$} & $-0{,}0020$ & \valpos{$-0{,}0006$}\\
-  Healthcare & 1137 & $-0{,}0010$ & \valpos{$-0{,}0007$} & $-0{,}0022$ & \valpos{$0{,}0009$}\\
-  Industrials & 3350 & $-0{,}0025$ & \valpos{$0{,}0061$} & $-0{,}0020$ & \valpos{$0{,}0102$}\\
-  Real Estate & 1747 & \valpos{$-0{,}0018$} & $-0{,}0023$ & \valpos{$0{,}0005$} & $-0{,}0027$\\
-  Technology & 332 & $-0{,}0015$ & \valpos{$0{,}0026$} & $-0{,}0044$ & \valpos{$0{,}0028$}\\
-  Utilities & 1977 & $-0{,}0108$ & \valpos{$0{,}0045$} & $-0{,}0092$ & \valpos{$-0{,}0007$}\\
+  Basic Materials & 2280 & \valpos{$-0{,}0003$} & $-0{,}0009$ & \valpos{$-0{,}0014$} & $-0{,}0033$\\
+  Communication Services & 601 & \valpos{$-0{,}0018$} & $-0{,}0026$ & $-0{,}0019$ & \valpos{$-0{,}0011$}\\
+  Consumer Cyclical & 3397 & \valpos{$-0{,}0019$} & $-0{,}0028$ & $-0{,}0078$ & \valpos{$-0{,}0048$}\\
+  Consumer Defensive & 1579 & \valpos{$-0{,}0009$} & $-0{,}0053$ & $-0{,}0118$ & \valpos{$-0{,}0028$}\\
+  Energy & 1162 & \valpos{$-0{,}0036$} & $-0{,}0091$ & \valpos{$-0{,}0017$} & $-0{,}0091$\\
+  Financial Services & 2285 & \valpos{$-0{,}0044$} & $-0{,}0054$ & \valpos{$-0{,}0087$} & $-0{,}0130$\\
+  Healthcare & 1137 & \valpos{$-0{,}0012$} & $-0{,}0060$ & \valpos{$-0{,}0020$} & $-0{,}0059$\\
+  Industrials & 3350 & \valpos{$0{,}0042$} & $0{,}0031$ & \valpos{$0{,}0033$} & $0{,}0011$\\
+  Real Estate & 1747 & $-0{,}0092$ & \valpos{$-0{,}0080$} & $-0{,}0170$ & \valpos{$-0{,}0074$}\\
+  Technology & 332 & \valpos{$0{,}0005$} & $-0{,}0006$ & \valpos{$-0{,}0025$} & $-0{,}0061$\\
+  Utilities & 1977 & \valpos{$-0{,}0165$} & $-0{,}0185$ & \valpos{$-0{,}0163$} & $-0{,}0195$\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 9 de 11 setores no LSTM e em 9 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}011$): as diferenças são muito pequenas.
+  \scriptsize \textbf{Na validação, o modelo setorial vence o geral em 1 de 11 setores no LSTM e em 4 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}020$): as diferenças são muito pequenas.
 \end{block}
 \end{frame}
 
@@ -950,23 +978,23 @@
 \begin{tabular}{lrrrrr}
   \linhacab & & \multicolumn{2}{c}{\celcab{LSTM DIÁRIO}} & \multicolumn{2}{c}{\celcab{BiLSTM DIÁRIO}}\\
   \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
-  Basic Materials & 2147 & \valpos{$-0{,}0007$} & $-0{,}0046$ & $-0{,}0028$ & \valpos{$-0{,}0021$}\\
-  Communication Services & 527 & \valpos{$0{,}0006$} & $-0{,}0026$ & \valpos{$0{,}0030$} & $-0{,}0059$\\
-  Consumer Cyclical & 2721 & $0{,}0003$ & \valpos{$0{,}0065$} & $0{,}0027$ & \valpos{$0{,}0095$}\\
-  Consumer Defensive & 1691 & \valpos{$0{,}0015$} & $-0{,}0012$ & \valpos{$0{,}0009$} & $-0{,}0018$\\
-  Energy & 1062 & \valpos{$0{,}0009$} & $-0{,}0043$ & \valpos{$0{,}0038$} & $-0{,}0046$\\
-  Financial Services & 2298 & \valpos{$0{,}0019$} & $-0{,}0014$ & \valpos{$0{,}0010$} & $-0{,}0002$\\
-  Healthcare & 1189 & \valpos{$-0{,}0003$} & $-0{,}0015$ & $-0{,}0035$ & \valpos{$0{,}0002$}\\
-  Industrials & 2841 & $0{,}0027$ & \valpos{$0{,}0068$} & $0{,}0029$ & \valpos{$0{,}0078$}\\
-  Real Estate & 1686 & \valpos{$0{,}0001$} & $-0{,}0011$ & \valpos{$0{,}0025$} & $-0{,}0022$\\
-  Technology & 299 & $-0{,}0009$ & \valpos{$0{,}0011$} & $-0{,}0009$ & \valpos{$0{,}0016$}\\
-  Utilities & 1797 & \valpos{$0{,}0028$} & $-0{,}0064$ & \valpos{$0{,}0035$} & $-0{,}0046$\\
+  Basic Materials & 2309 & \valpos{$-0{,}0041$} & $-0{,}0117$ & \valpos{$-0{,}0021$} & $-0{,}0062$\\
+  Communication Services & 554 & \valpos{$0{,}0072$} & $-0{,}0040$ & \valpos{$0{,}0029$} & $-0{,}0012$\\
+  Consumer Cyclical & 2889 & \valpos{$-0{,}0016$} & $-0{,}0023$ & \valpos{$-0{,}0047$} & $-0{,}0094$\\
+  Consumer Defensive & 1760 & $-0{,}0014$ & \valpos{$0{,}0012$} & $-0{,}0051$ & \valpos{$-0{,}0011$}\\
+  Energy & 1143 & $-0{,}0013$ & \valpos{$-0{,}0008$} & \valpos{$-0{,}0004$} & $-0{,}0056$\\
+  Financial Services & 2453 & \valpos{$0{,}0004$} & $-0{,}0003$ & \valpos{$-0{,}0025$} & $-0{,}0061$\\
+  Healthcare & 1236 & $-0{,}0027$ & \valpos{$0{,}0070$} & $-0{,}0058$ & \valpos{$-0{,}0049$}\\
+  Industrials & 2969 & \valpos{$-0{,}0020$} & $-0{,}0040$ & $-0{,}0082$ & \valpos{$-0{,}0056$}\\
+  Real Estate & 1780 & $0{,}0000$ & \valpos{$0{,}0006$} & $-0{,}0026$ & \valpos{$-0{,}0006$}\\
+  Technology & 326 & $-0{,}0060$ & \valpos{$0{,}0096$} & $-0{,}0078$ & \valpos{$0{,}0037$}\\
+  Utilities & 1959 & \valpos{$0{,}0054$} & $0{,}0033$ & $-0{,}0032$ & \valpos{$-0{,}0031$}\\
   \bottomrule
 \end{tabular}\par
 \legenda{R$^2$ de cada setor. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: sequências do setor neste conjunto. Treino único.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 3 de 11 setores no LSTM e em 5 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}010$): as diferenças são muito pequenas.
+  \scriptsize \textbf{No teste, o modelo setorial vence o geral em 5 de 11 setores no LSTM e em 6 no BiLSTM.} No diário, o R$^2$ fica próximo de zero (em módulo, no máximo $0{,}012$): as diferenças são muito pequenas.
 \end{block}
 \end{frame}
 
@@ -974,16 +1002,16 @@
 \centering\scriptsize\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{lcccc}
   \linhacab \celcab{MODELO} & \celcab{VENCE NA VALIDAÇÃO} & \celcab{VENCE NO TESTE} & \celcab{MESMO VENCEDOR} & \celcab{R$^2$ TESTE $>0$}\\
-  Regressão linear & 3 & 6 & 6 & 4\\
-  MLP & 11 & 5 & 5 & 2\\
-  SVR & 10 & 10 & 9 & 2\\
-  Árvore suave & 10 & 8 & 7 & 0\\
-  Floresta suave & 8 & 8 & 9 & 0\\
-  LSTM mensal & 6 & 9 & 6 & 2\\
-  BiLSTM mensal & 8 & 8 & 7 & 2\\
+  Regressão linear & 1 & 6 & 6 & 3\\
+  MLP & 9 & 6 & 6 & 1\\
+  SVR & 10 & 6 & 5 & 2\\
+  Árvore suave & 8 & 7 & 6 & 0\\
+  Floresta suave & 7 & 7 & 5 & 2\\
+  LSTM mensal & 4 & 9 & 4 & 4\\
+  BiLSTM mensal & 7 & 4 & 2 & 3\\
   \midrule
-  LSTM diário & 9 & 3 & 5 & 3\\
-  BiLSTM diário & 9 & 5 & 7 & 4\\
+  LSTM diário & 1 & 5 & 7 & 5\\
+  BiLSTM diário & 4 & 6 & 5 & 1\\
   \bottomrule
 \end{tabular}\par
 \legenda{Número de setores, de um total de 11. As três primeiras colunas comparam o setorial com o geral; a última conta os setores em que o setorial tem R$^2$ de teste positivo.}
@@ -1012,7 +1040,8 @@
 \refer{\destaque{Boser, B. E.; Guyon, I. M.; Vapnik, V. N.} (1992). A Training Algorithm for Optimal Margin Classifiers. In: \textit{Proceedings of the 5th Annual Workshop on Computational Learning Theory (COLT)}, 144--152.}
 \refer{\destaque{Drucker, H.; Burges, C. J. C.; Kaufman, L.; Smola, A.; Vapnik, V.} (1997). Support Vector Regression Machines. In: \textit{Advances in Neural Information Processing Systems 9 (NIPS)}, 155--161.}
 \refer{\destaque{Akiba, T.; Sano, S.; Yanase, T.; Ohta, T.; Koyama, M.} (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. In: \textit{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, 2623--2631.}
-\refer{\destaque{Pedregosa, F. et al.} (2011). Scikit-learn: Machine Learning in Python. \textit{Journal of Machine Learning Research}, 12, 2825--2830.}
+\refer{\destaque{Rahimi, A.; Recht, B.} (2007). Random Features for Large-Scale Kernel Machines. In: \textit{Advances in Neural Information Processing Systems 20 (NIPS)}, 1177--1184.}
+\refer{\destaque{Paszke, A. et al.} (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. In: \textit{Advances in Neural Information Processing Systems 32 (NeurIPS)}.}
 \end{frame}
 
 \begin{frame}{Referências --- árvores e redes recorrentes}
