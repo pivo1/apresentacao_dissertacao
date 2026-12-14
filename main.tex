@@ -6,6 +6,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tikz}
+\usetikzlibrary{positioning}
 \usepackage{amsmath}
 \usepackage[portuguese]{babel}
 
@@ -41,11 +42,28 @@
 \subtitle{}
 \author{Pedro Ivo}
 \institute{Adaptado ao Mercado Brasileiro (modelos lineares, árvores, redes neurais e SVR)}
-\date{Agosto de 2026}
+\date{Dezembro de 2026}
+
+% --- macros usadas pelos slides -------------------------------------------
+\newcommand{\setor}[2]{%
+  \begin{minipage}[t][1.75cm][t]{0.235\textwidth}
+    \fcolorbox{dexpiBlueLight}{dexpiBlueLight}{\begin{minipage}[t][1.62cm][t]{\dimexpr\linewidth-2\fboxsep-2\fboxrule}
+      \tiny\destaque{#1}\par\vspace{1pt}
+      \renewcommand{\arraystretch}{0.9}\setlength{\tabcolsep}{2pt}%
+      \begin{tabular}{@{}ll@{}}#2\end{tabular}
+    \end{minipage}}
+  \end{minipage}}
+\newcommand{\tk}[1]{\texttt{\bfseries\color{dexpiBlue}#1}}
+
+\newcommand{\feat}[3]{\variavel{\bfseries\color{dexpiBlue}#1} & {\bfseries #2}\newline #3\\}
+\newenvironment{features}{%
+  \scriptsize\renewcommand{\arraystretch}{1.35}%
+  \begin{tabular}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}\toprule}{\bottomrule\end{tabular}\par}
+
+\newcommand{\refer}[1]{\hangindent=1.2em\hangafter=1 #1\par\medskip}
 
 \begin{document}
 
-% 1 ------------------------------------------------------------------------
 \begin{frame}[plain]
   \titlepage
   \note{\scriptsize\input{notas/01}}
@@ -55,8 +73,30 @@
   \tableofcontents
 \end{frame}
 
-% =========================================================================
 \section{Introdução}
+
+\begin{frame}{Motivação}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+  \formula{Modelos não lineares preveem melhor que a regressão linear o prêmio de risco das ações da B3?}
+  \vspace{8pt}\footnotesize
+  \bolinha{1}\; \destaque{Apreçamento de ativos}\par
+  Entender o que explica o prêmio de risco (retorno acima do CDI) é uma pergunta central de finanças.\par\medskip
+  \bolinha{2}\; \destaque{Uso prático}\par
+  Uma previsão que ordene bem os ativos serve para montar carteiras.\par\medskip
+  \bolinha{3}\; \destaque{Evidência nos EUA}\par
+  Gu, Kelly e Xiu (2020) encontram ganhos com métodos não lineares, sobretudo redes neurais.
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{block}{Por que testar no Brasil}
+    A B3 tem muito menos ativos líquidos, uma história mais curta na amostra e, neste trabalho, só variáveis de preço, volume e câmbio. Não é óbvio que o resultado americano se mantenha.
+  \end{block}
+  \begin{block}{O que este trabalho faz}
+    Compara 7 modelos, no horizonte mensal e no diário, com os mesmos cortes de treino, validação e teste, avaliados fora da amostra.
+  \end{block}
+\end{column}
+\end{columns}
+\end{frame}
 
 \begin{frame}{O que prever: preço, retorno ou prêmio de risco?}
 \begin{columns}[T]
@@ -118,17 +158,40 @@
   Este trabalho usa 16 features para previsão do prêmio de risco.\par
   \realce{15 são de preço e volume (momentum, reversão, risco, liquidez, setor) e 1 é o retorno do dólar. Características fundamentalistas ficaram fora.}\par\medskip
   \bolinha{3}\; \destaque{Modelos}\par
-  Testa regressão linear (baseline), MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM --- todos em PyTorch.
+  Testa regressão linear (baseline), MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM --- todos em PyTorch, no horizonte mensal e no diário.
 \end{column}
 \begin{column}{0.49\textwidth}
   \begin{block}{Metodologia Utilizada}
     Assim como no artigo esse trabalho também estima uma única função $g^*(\cdot)$, com machine learning, para prever o prêmio de risco a partir de características do ativo. Muda a escala, pois a B3 possui menos ativos e o conjunto de features é menor.
   \end{block}
   \begin{block}{Comparação entre modelos}
-    Os modelos mensais são comparados no mesmo painel, com as mesmas datas de treino, validação e teste. \textbf{É uma boa forma de saber se um modelo mais complexo realmente generaliza melhor do que a regressão linear.}
+    Em cada horizonte, os modelos são comparados no mesmo painel, com as mesmas datas de treino, validação e teste. \textbf{É uma boa forma de saber se um modelo mais complexo realmente generaliza melhor do que a regressão linear.}
   \end{block}
 \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Fluxo completo do trabalho}
+\centering
+\begin{tikzpicture}[
+  cx/.style={rectangle,draw=dexpiBlue,thick,fill=dexpiBlueLight,align=center,
+             minimum height=1.35cm,text width=2.55cm,font=\scriptsize},
+  >=stealth, node distance=0.55cm]
+  \node[cx] (dados) {\textbf{Dados diários}\\Yahoo (preços, volume), CDI e dólar (BCB)};
+  \node[cx,right=of dados] (liq) {\textbf{Universo}\\top 30\% em volume e presença $\geq$ 90\%};
+  \node[cx,right=of liq] (feat) {\textbf{16 features}\\mensais ou diárias; alvo = retorno $-$ CDI};
+  \node[cx,right=of feat] (div) {\textbf{Divisão por data}\\80\% treino, 10\% validação, 10\% teste};
+  \node[cx,below=1.0cm of div] (norm) {\textbf{Padronização}\\média e desvio só do treino};
+  \node[cx,left=of norm] (treino) {\textbf{Treino}\\7 modelos; validação para parada e calibração};
+  \node[cx,left=of treino] (prev) {\textbf{Previsão}\\do período seguinte, na validação e no teste};
+  \node[cx,left=of prev] (aval) {\textbf{Avaliação}\\R$^2$, rank IC, série temporal e scatter};
+  \foreach \a/\b in {dados/liq,liq/feat,feat/div,div/norm,norm/treino,treino/prev,prev/aval}
+    \draw[->,thick,dexpiBlue] (\a) -- (\b);
+\end{tikzpicture}
+\par\medskip
+\begin{block}{Regra contra vazamento de informação}
+  \scriptsize Para prever o período $t{+}1$, as entradas vão só até o fechamento de $t$. O teste não participa do ajuste nem da escolha de hiperparâmetros. A regressão linear não usa padronização.
+\end{block}
 \end{frame}
 
 \begin{frame}{Fonte de dados}
@@ -154,7 +217,6 @@
 \end{columns}
 \end{frame}
 
-% =========================================================================
 \section{Seleção do Universo de Ativos}
 
 \begin{frame}{Etapa 1 --- filtro de liquidez}\label{f:universo}
@@ -202,7 +264,6 @@
 \end{columns}
 \end{frame}
 
-% =========================================================================
 \section{Análise Exploratória (EDA)}
 
 \begin{frame}{EDA --- autocorrelação (ACF) do prêmio de risco}
@@ -225,7 +286,6 @@
 \end{columns}
 \end{frame}
 
-% =========================================================================
 \section{Modelos de Previsão}
 
 \begin{frame}{A estrutura do painel e por que um modelo geral}
@@ -256,39 +316,6 @@
 \end{column}
 \end{columns}
 \end{frame}
-
-% composição setorial ------------------------------------------------------
-\newcommand{\setor}[2]{%
-  \begin{minipage}[t][1.75cm][t]{0.235\textwidth}
-    \fcolorbox{dexpiBlueLight}{dexpiBlueLight}{\begin{minipage}[t][1.62cm][t]{\dimexpr\linewidth-2\fboxsep-2\fboxrule}
-      \tiny\destaque{#1}\par\vspace{1pt}
-      \renewcommand{\arraystretch}{0.9}\setlength{\tabcolsep}{2pt}%
-      \begin{tabular}{@{}ll@{}}#2\end{tabular}
-    \end{minipage}}
-  \end{minipage}}
-\newcommand{\tk}[1]{\texttt{\bfseries\color{dexpiBlue}#1}}
-
-\begin{frame}{Principais ativos por setor}
-\setor{CONSUMER CYCLICAL}{\tk{LREN3} & Lojas Renner\\ \tk{MGLU3} & Magazine Luiza\\ \tk{CVCB3} & CVC Corp\\ \tk{CYRE3} & Cyrela Brazil Realty\\ \tk{AZZA3} & Azzas 2154 (Arezzo + Soma)}\hfill
-\setor{INDUSTRIALS}{\tk{WEGE3} & WEG\\ \tk{RENT3} & Localiza\\ \tk{RAIL3} & Rumo\\ \tk{EMBJ3} & Embraer\\ \tk{ITSA4} & Itaúsa}\hfill
-\setor{FINANCIAL SERVICES}{\tk{ITUB4} & Itaú Unibanco PN\\ \tk{BBDC4} & Bradesco PN\\ \tk{BBAS3} & Banco do Brasil\\ \tk{B3SA3} & B3\\ \tk{BBSE3} & BB Seguridade}\hfill
-\setor{BASIC MATERIALS}{\tk{VALE3} & Vale\\ \tk{GGBR4} & Gerdau\\ \tk{SUZB3} & Suzano\\ \tk{CSNA3} & CSN\\ \tk{KLBN4} & Klabin}\par
-\setor{UTILITIES}{\tk{EQTL3} & Equatorial Energia\\ \tk{CPFE3} & CPFL Energia\\ \tk{CMIG4} & Cemig\\ \tk{SBSP3} & Sabesp\\ \tk{ENEV3} & Eneva}\hfill
-\setor{CONSUMER DEFENSIVE}{\tk{ABEV3} & Ambev\\ \tk{ASAI3} & Assaí\\ \tk{MDIA3} & M. Dias Branco\\ \tk{NATU3} & Natura \&Co\\ \tk{MBRF3} & MBRF (Marfrig + BRF)}\hfill
-\setor{REAL ESTATE}{\tk{MRVE3} & MRV Engenharia\\ \tk{MULT3} & Multiplan\\ \tk{EZTC3} & EZTEC\\ \tk{CURY3} & Cury Construtora\\ \tk{ALOS3} & Allos}\hfill
-\setor{HEALTHCARE}{\tk{RADL3} & Raia Drogasil\\ \tk{HYPE3} & Hypera Pharma\\ \tk{FLRY3} & Fleury\\ \tk{RDOR3} & Rede D'Or São Luiz\\ \tk{ONCO3} & Oncoclínicas}\par
-\setor{ENERGY}{\tk{PETR4} & Petrobras PN\\ \tk{PRIO3} & PRIO\\ \tk{UGPA3} & Ultrapar\\ \tk{CSAN3} & Cosan\\ \tk{BRAV3} & Brava Energia}\hfill
-\setor{COMMUNICATION SERVICES}{\tk{VIVT3} & Telefônica Brasil (Vivo)\\ \tk{TIMS3} & TIM\\ \tk{CASH3} & Méliuz}\hfill
-\setor{TECHNOLOGY}{\tk{LWSA3} & Locaweb\\ \tk{TOTS3} & Totvs}\hfill
-\begin{minipage}[t]{0.235\textwidth}\mbox{}\end{minipage}\par
-\legenda{Ações mais representativas de cada setor (nem sempre as 5 mais líquidas coincidem com o total elegível) --- lista completa dos 123 ativos elegíveis disponível à parte.}
-\end{frame}
-
-% features -----------------------------------------------------------------
-\newcommand{\feat}[3]{\variavel{\bfseries\color{dexpiBlue}#1} & {\bfseries #2}\newline #3\\}
-\newenvironment{features}{%
-  \scriptsize\renewcommand{\arraystretch}{1.35}%
-  \begin{tabular}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}\toprule}{\bottomrule\end{tabular}\par}
 
 \begin{frame}{Etapa 2 --- Momentum e reversão}
 {\footnotesize Cinco features derivadas do mesmo retorno mensal simples de cada ativo --- todas conhecidas até o fim do mês $t$, usadas para prever o prêmio de risco do mês $t{+}1$.\par}
@@ -332,9 +359,8 @@
 \feat{retorno\_dolar}{Retorno do dólar}{Variação da PTAX de venda no mês. É o mesmo valor para todas as ações.}
 \end{features}
 \smallskip
-\legenda{Todas usam só informação até o fim do mês $t$. Na LSTM diária, as mesmas 16 features são calculadas a cada pregão em janelas móveis (1 mês = 21 pregões; 12 meses = 252). O setor é o cadastro atual do Yahoo.}
+\legenda{Todas usam só informação até o fim do mês $t$. Nos modelos diários, as mesmas 16 features são calculadas a cada pregão em janelas móveis (1 mês = 21 pregões; 12 meses = 252). O setor é o cadastro atual do Yahoo.}
 \end{frame}
-
 
 \begin{frame}{Etapa 3 --- prêmio de risco sobre o CDI}
 \begin{columns}[T]
@@ -354,6 +380,204 @@
 \end{column}
 \end{columns}
 \end{frame}
+
+\begin{frame}{Os 7 modelos comparados}
+\centering\scriptsize\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{0.19\textwidth}p{0.48\textwidth}p{0.25\textwidth}@{}}
+  \linhacab \celcab{MODELO} & \celcab{IDEIA} & \celcab{CONFIGURAÇÃO}\\
+  Regressão linear & Soma ponderada das 16 features; é o baseline & Mínimos quadrados\\
+  MLP & Rede densa com ReLU: capta relações não lineares & Calibrado (Optuna)\\
+  SVR & Regressão com tubo de tolerância e kernel RBF aproximado & Calibrado (Optuna)\\
+  Árvore suave & Árvore de decisão com cortes probabilísticos, treinada por gradiente & Fixa, profundidade 4\\
+  Floresta suave & Média de 10 árvores suaves, cada uma com metade das features & Fixa\\
+  LSTM & Lê a sequência (6 meses ou 20 pregões) com memória & Fixa, 32 unidades\\
+  BiLSTM & LSTM que lê a janela nos dois sentidos & Fixa, 32 por sentido\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Todos em PyTorch, nos horizontes mensal e diário. Fundamentação teórica e parâmetros completos no apêndice.}
+\end{frame}
+
+\begin{frame}{Modelos diários --- como foram feitos}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+  \scriptsize
+  \destaque{Os 7 modelos também no horizonte diário}\par\smallskip
+  Alvo: retorno do pregão seguinte menos o CDI do dia. LSTM e BiLSTM leem 20 pregões; os demais recebem só o pregão $t$, o último de cada janela, e portanto usam \textbf{as mesmas observações}.\par\medskip
+  \centering\renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{llr}
+    \linhacab \celcab{CONJUNTO} & \celcab{DATA $t$} & \celcab{LINHAS}\\
+    Treino & jul/2020 -- jul/2025 & 141.854\\
+    Validação & ago/2025 -- mar/2026 & 19.847\\
+    Teste & abr/2026 -- nov/2026 & 19.378\\ \bottomrule
+  \end{tabular}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{block}{Calibração do MLP e do SVR}
+    \scriptsize Optuna na validação, 20 tentativas (no mensal são 50), por custo computacional.\par\smallskip
+    \textbf{MLP:} NN1; alpha $0{,}0229$; taxa inicial $0{,}0959$; invscaling; momentum $0{,}638$.\par\smallskip
+    \textbf{SVR:} $C = 3{,}25$; $\varepsilon = 1{,}61\times10^{-4}$; gamma $0{,}0113$.
+  \end{block}
+  \begin{block}{Demais modelos}
+    \scriptsize Mesma configuração fixa do mensal; lotes de 1024 na LSTM e na BiLSTM. Uma semente.
+  \end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+\section{Resultados}
+
+\begin{frame}{Resultados --- modelo geral, mensal e diário (treino único)}
+\centering\scriptsize\renewcommand{\arraystretch}{1.12}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+  \linhacab & \multicolumn{3}{c}{\celcab{MENSAL}} & \multicolumn{3}{c}{\celcab{DIÁRIO}}\\
+  \linhacab \celcab{MODELO} & \celcab{R$^2$ VAL.} & \celcab{R$^2$ TESTE} & \celcab{RANK IC TESTE} & \celcab{R$^2$ VAL.} & \celcab{R$^2$ TESTE} & \celcab{RANK IC TESTE}\\
+  Regressão linear & $-0{,}004$ & $-0{,}162$ & $-0{,}138$ & $0{,}0005$ & $-0{,}0059$ & $-0{,}006$\\
+  MLP & $0{,}030$ & $-0{,}081$ & $-0{,}094$ & $0{,}0016$ & $0{,}0004$ & $0{,}017$\\
+  SVR & $0{,}011$ & $-0{,}022$ & $0{,}041$ & $-0{,}0023$ & $-0{,}0079$ & $0{,}006$\\
+  Árvore suave & $0{,}006$ & $-0{,}023$ & $-0{,}040$ & $0{,}0002$ & $-0{,}0002$ & $0{,}007$\\
+  Floresta suave & $0{,}010$ & $-0{,}024$ & $-0{,}024$ & $0{,}0008$ & $0{,}0001$ & $0{,}000$\\
+  LSTM & $0{,}017$ & $-0{,}082$ & $-0{,}056$ & $-0{,}0005$ & $-0{,}0011$ & $0{,}003$\\
+  BiLSTM & $0{,}019$ & $-0{,}035$ & $0{,}004$ & $-0{,}0037$ & $-0{,}0045$ & $0{,}006$\\
+  \midrule
+  Prever zero & $-0{,}001$ & $-0{,}006$ & --- & $-0{,}0005$ & $-0{,}0002$ & ---\\
+  Prever a média do treino & $-0{,}005$ & $-0{,}002$ & --- & $-0{,}0013$ & $0{,}0000$ & ---\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ contra a média do próprio conjunto: negativo quer dizer que prever essa média teria errado menos. Mensal e diário não são comparáveis. Uma semente em todos.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No mensal, nenhum modelo supera prever zero no teste.} No diário, MLP e floresta ficam um pouco acima de zero ($0{,}0004$ e $0{,}0001$), diferença pequena demais para afirmar ganho. O MLP é o primeiro na validação nos dois horizontes.
+\end{block}
+\end{frame}
+
+\begin{frame}{Resultados --- diagnóstico no teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lrrrrrr}
+  \linhacab & \multicolumn{3}{c}{\celcab{MENSAL}} & \multicolumn{3}{c}{\celcab{DIÁRIO}}\\
+  \linhacab \celcab{MODELO} & \celcab{R$^2_{\mathrm{zero}}$} & \celcab{CORR.} & \celcab{INCLIN.} & \celcab{R$^2_{\mathrm{zero}}$} & \celcab{CORR.} & \celcab{INCLIN.}\\
+  Regressão linear & $-0{,}156$ & $-0{,}40$ & $-2{,}35$ & $-0{,}0057$ & $-0{,}023$ & $-0{,}40$\\
+  MLP & $-0{,}075$ & $-0{,}12$ & $-0{,}61$ & $0{,}0006$ & $0{,}025$ & $0{,}62$\\
+  SVR & $-0{,}016$ & $-0{,}18$ & $-4{,}17$ & $-0{,}0076$ & $-0{,}008$ & $-0{,}09$\\
+  Árvore suave & $-0{,}017$ & $-0{,}18$ & $-3{,}43$ & $0{,}0000$ & $0{,}002$ & $0{,}11$\\
+  Floresta suave & $-0{,}019$ & $-0{,}17$ & $-3{,}12$ & $0{,}0004$ & $0{,}016$ & $0{,}82$\\
+  LSTM & $-0{,}076$ & $-0{,}17$ & $-1{,}09$ & $-0{,}0008$ & $0{,}003$ & $0{,}10$\\
+  BiLSTM & $-0{,}030$ & $-0{,}09$ & $-0{,}86$ & $-0{,}0042$ & $-0{,}028$ & $-0{,}63$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{CORR.: correlação entre previsto e real. INCLIN.: inclinação da regressão do real sobre o previsto (1 = bem calibrado; negativa = sentido invertido).}
+\vspace{3pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{No mensal, a correlação no teste é negativa em todos os modelos}, embora positiva na validação: a relação aprendida não se manteve. No diário, previsão e realizado são quase não correlacionados.
+\end{block}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- MLP, o primeiro na validação}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_mlp_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_mlp_diario.png}
+\legenda{Teste. Esquerda: média entre os ativos em cada data $t$ (o retorno previsto é o do período seguinte). Direita: cada ativo e data; a reta preta de 45$^\circ$ é a previsão perfeita. As previsões variam muito menos que o realizado.}
+\end{frame}
+
+\begin{frame}{Dois protocolos de treino}
+\scriptsize
+\destaque{Treino único}\; os pesos são estimados uma vez e usados em todo o teste.\par\smallskip
+\destaque{Janela expansiva}\; a cada mês: (1) usa tudo o que já é conhecido; (2) os 8 meses mais recentes servem de validação; (3) com os hiperparâmetros ou o número de épocas escolhidos, reestima os pesos com treino $+$ validação; (4) prevê só o mês seguinte e avança.\par
+\medskip
+\centering\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{llll}
+  \linhacab \celcab{PREVISÃO} & \celcab{TREINO} & \celcab{VALIDAÇÃO} & \celcab{PESOS FINAIS}\\
+  Treino único (mai a nov/2026) & jul/2020 -- ago/2025 & set/2025 -- abr/2026 & até ago/2025\\
+  Expansiva, prevendo mai/2026 & jul/2020 -- ago/2025 & set/2025 -- abr/2026 & até abr/2026\\
+  Expansiva, prevendo nov/2026 & jul/2020 -- fev/2026 & mar/2026 -- out/2026 & até out/2026\\
+  \bottomrule
+\end{tabular}\par
+\legenda{Datas pelo mês do retorno previsto. Em ambos, para prever $t{+}1$ as entradas vão até o fechamento de $t$. A regressão linear não tem hiperparâmetros.}
+\vspace{3pt}
+\begin{block}{Por que comparar}
+  \scriptsize No treino único, o modelo que prevê nov/2026 não aprendeu nada depois de ago/2025. \textbf{A janela expansiva representa melhor o uso real.}
+\end{block}
+\end{frame}
+
+\begin{frame}{Treino único x janela expansiva --- modelo geral, teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}
+  \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{R$^2$ SEM NOV.}}\\
+  \linhacab \celcab{MODELO} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.}\\
+  Regressão linear & $-0{,}162$ & $-0{,}108$ & $-0{,}156$ & $-0{,}102$ & $-0{,}138$ & $-0{,}107$ & $-0{,}109$ & $-0{,}111$\\
+  MLP & $-0{,}081$ & $-0{,}030$ & $-0{,}075$ & $-0{,}024$ & $-0{,}094$ & $-0{,}020$ & $-0{,}153$ & $-0{,}123$\\
+  SVR & $-0{,}022$ & $-0{,}075$ & $-0{,}016$ & $-0{,}069$ & $0{,}041$ & $-0{,}012$ & $-0{,}085$ & $-0{,}094$\\
+  Árvore suave & $-0{,}023$ & $-0{,}047$ & $-0{,}017$ & $-0{,}041$ & $-0{,}040$ & $-0{,}072$ & $-0{,}074$ & $-0{,}084$\\
+  Floresta suave & $-0{,}024$ & $-0{,}014$ & $-0{,}019$ & $-0{,}008$ & $-0{,}024$ & $-0{,}056$ & $-0{,}071$ & $-0{,}084$\\
+  LSTM mensal & $-0{,}082$ & $-0{,}022$ & $-0{,}076$ & $-0{,}017$ & $-0{,}056$ & $-0{,}015$ & $-0{,}056$ & $-0{,}056$\\
+  BiLSTM mensal & $-0{,}035$ & $-0{,}101$ & $-0{,}030$ & $-0{,}096$ & $0{,}004$ & $0{,}002$ & $-0{,}063$ & $-0{,}075$\\
+  \midrule
+  LSTM diário & $-0{,}001$ & $-0{,}004$ & $-0{,}001$ & $-0{,}004$ & $0{,}002$ & $-0{,}002$ & $-0{,}003$ & $-0{,}003$\\
+  BiLSTM diário & $-0{,}004$ & $-0{,}008$ & $-0{,}004$ & $-0{,}008$ & $0{,}006$ & $0{,}008$ & $-0{,}003$ & $-0{,}002$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{Mesmas linhas de teste nos dois protocolos. EXP.: pesos reestimados com treino $+$ validação. Uma semente. Diários não são comparáveis com os mensais.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Nenhum modelo passa a ter R$^2$ de teste positivo.} Entre os mensais, 4 de 7 melhoram e 3 pioram: não há ganho sistemático. Com 7 meses de teste, um mês pesa muito na comparação.
+\end{block}
+\end{frame}
+
+\begin{frame}{Geral ou setorial? (treino único)}
+\centering\scriptsize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccc}
+  \linhacab \celcab{MODELO} & \celcab{VENCE NA VALIDAÇÃO} & \celcab{VENCE NO TESTE} & \celcab{MESMO VENCEDOR} & \celcab{R$^2$ TESTE $>0$}\\
+  Regressão linear & 1 & 6 & 6 & 3\\
+  MLP & 9 & 6 & 6 & 1\\
+  SVR & 10 & 6 & 5 & 2\\
+  Árvore suave & 8 & 7 & 6 & 0\\
+  Floresta suave & 7 & 7 & 5 & 2\\
+  LSTM mensal & 4 & 9 & 4 & 4\\
+  BiLSTM mensal & 7 & 4 & 2 & 3\\
+  \midrule
+  LSTM diário & 1 & 5 & 7 & 5\\
+  BiLSTM diário & 4 & 6 & 5 & 1\\
+  \bottomrule
+\end{tabular}\par
+\legenda{Número de setores, de um total de 11. As três primeiras colunas comparam o setorial com o geral; a última conta os setores em que o setorial tem R$^2$ de teste positivo.}
+\vspace{3pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Não há evidência consistente de que especializar por setor ajude.} Vencer o modelo geral não significa prever bem: quando o geral tem R$^2$ muito negativo, basta ao setorial errar menos. São muitas comparações, com teste curto e uma semente.
+\end{block}
+\end{frame}
+
+\begin{frame}[plain]
+  \begin{center}
+    {\color{dexpiBlue}\Huge\bfseries Obrigado}\par\bigskip
+    {\color{dexpiBlue}Pedro Ivo --- Escola Politécnica, UFRJ}\par\bigskip\bigskip
+    \includegraphics[width=0.45\textwidth]{img/dexpi_logo.png}
+  \end{center}
+\end{frame}
+
+\section{Referências}
+
+\begin{frame}{Referências}
+\footnotesize
+\refer{\destaque{Gu, S.; Kelly, B.; Xiu, D.} (2020). Empirical Asset Pricing via Machine Learning. \textit{The Review of Financial Studies}, 33(5), 2223--2273.}
+\refer{\destaque{Boser, B. E.; Guyon, I. M.; Vapnik, V. N.} (1992). A Training Algorithm for Optimal Margin Classifiers. In: \textit{Proceedings of the 5th Annual Workshop on Computational Learning Theory (COLT)}, 144--152.}
+\refer{\destaque{Drucker, H.; Burges, C. J. C.; Kaufman, L.; Smola, A.; Vapnik, V.} (1997). Support Vector Regression Machines. In: \textit{Advances in Neural Information Processing Systems 9 (NIPS)}, 155--161.}
+\refer{\destaque{Akiba, T.; Sano, S.; Yanase, T.; Ohta, T.; Koyama, M.} (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. In: \textit{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, 2623--2631.}
+\refer{\destaque{Rahimi, A.; Recht, B.} (2007). Random Features for Large-Scale Kernel Machines. In: \textit{Advances in Neural Information Processing Systems 20 (NIPS)}, 1177--1184.}
+\refer{\destaque{Paszke, A. et al.} (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. In: \textit{Advances in Neural Information Processing Systems 32 (NeurIPS)}.}
+\end{frame}
+
+\begin{frame}{Referências --- árvores e redes recorrentes}
+\footnotesize
+\refer{\destaque{Breiman, L.; Friedman, J. H.; Olshen, R. A.; Stone, C. J.} (1984). \textit{Classification and Regression Trees}. Belmont: Wadsworth.}
+\refer{\destaque{Breiman, L.} (2001). Random Forests. \textit{Machine Learning}, 45(1), 5--32.}
+\refer{\destaque{İrsoy, O.; Y{\i}ld{\i}z, O. T.; Alpayd{\i}n, E.} (2012). Soft Decision Trees. In: \textit{Proceedings of the 21st International Conference on Pattern Recognition (ICPR)}, 1819--1822.}
+\refer{\destaque{Frosst, N.; Hinton, G.} (2017). Distilling a Neural Network Into a Soft Decision Tree. arXiv:1711.09784.}
+\refer{\destaque{Hochreiter, S.; Schmidhuber, J.} (1997). Long Short-Term Memory. \textit{Neural Computation}, 9(8), 1735--1780.}
+\refer{\destaque{Gers, F. A.; Schmidhuber, J.; Cummins, F.} (2000). Learning to Forget: Continual Prediction with LSTM. \textit{Neural Computation}, 12(10), 2451--2471.}
+\refer{\destaque{Schuster, M.; Paliwal, K. K.} (1997). Bidirectional Recurrent Neural Networks. \textit{IEEE Transactions on Signal Processing}, 45(11), 2673--2681.}
+\end{frame}
+
+\appendix
+\section{Apêndice --- teoria e parâmetros dos modelos}
 
 \begin{frame}{Fundamentação teórica --- regressão linear múltipla}\label{f:linear}
 \begin{columns}[T]
@@ -873,78 +1097,6 @@
 \smallskip\legenda{Valores fixos, sem calibração. Janela expansiva: o número de épocas vem da validação e os pesos são refeitos com treino $+$ validação.}
 \end{frame}
 
-% =========================================================================
-\section{Resultados}
-
-\begin{frame}{Resultados --- modelo geral (treino único)}
-{\scriptsize Todos os ativos, 16 features, divisão \textbf{80/10/10} por data. MLP: arquitetura NN1, escolhida na validação.\par}
-\vspace{4pt}
-\centering\scriptsize\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{lrrrrr}
-  \linhacab \celcab{MODELO} & \celcab{R$^2$ VAL.} & \celcab{R$^2$ TESTE} & \celcab{R$^2_{\mathrm{zero}}$ TESTE} & \celcab{RANK IC VAL.} & \celcab{RANK IC TESTE}\\
-  Regressão linear & $-0{,}004$ & $-0{,}162$ & $-0{,}156$ & $0{,}031$ & $-0{,}138$\\
-  MLP & $0{,}030$ & $-0{,}081$ & $-0{,}075$ & $0{,}039$ & $-0{,}094$\\
-  SVR & $0{,}011$ & $-0{,}022$ & $-0{,}016$ & $0{,}116$ & $0{,}041$\\
-  Árvore suave & $0{,}006$ & $-0{,}023$ & $-0{,}017$ & $0{,}079$ & $-0{,}040$\\
-  Floresta suave & $0{,}010$ & $-0{,}024$ & $-0{,}019$ & $0{,}074$ & $-0{,}024$\\
-  LSTM mensal & $0{,}017$ & $-0{,}082$ & $-0{,}076$ & $0{,}032$ & $-0{,}056$\\
-  BiLSTM mensal & $0{,}019$ & $-0{,}035$ & $-0{,}030$ & $0{,}029$ & $0{,}004$\\
-  \midrule
-  LSTM diário & $0{,}000$ & $-0{,}001$ & $-0{,}001$ & $-0{,}008$ & $0{,}003$\\
-  BiLSTM diário & $-0{,}004$ & $-0{,}004$ & $-0{,}004$ & $-0{,}008$ & $0{,}006$\\
-  \bottomrule
-\end{tabular}\par
-\legenda{R$^2_{\mathrm{zero}}$ compara com a previsão zero (Gu, Kelly e Xiu). Rank IC: correlação de Spearman entre ativos em cada data, depois a média. Diários não são comparáveis com os mensais. Árvore, floresta, LSTM e BiLSTM: hiperparâmetros fixos. Uma semente em todos.}
-\vspace{2pt}
-\begin{block}{Leitura}
-  \scriptsize \textbf{O R$^2$ de teste é negativo em todos os modelos}: nenhum supera a previsão zero fora da amostra. No mensal, o menos negativo são SVR, árvore e floresta (perto de $-0{,}02$); a validação é positiva (e pequena), exceto na regressão linear. O teste mensal tem só 7 meses.
-\end{block}
-\end{frame}
-
-\begin{frame}{Dois protocolos de treino}
-\scriptsize
-\destaque{Treino único}\; os pesos são estimados uma vez e usados em todo o teste.\par\smallskip
-\destaque{Janela expansiva}\; a cada mês: (1) usa tudo o que já é conhecido; (2) os 8 meses mais recentes servem de validação; (3) com os hiperparâmetros ou o número de épocas escolhidos, reestima os pesos com treino $+$ validação; (4) prevê só o mês seguinte e avança.\par
-\medskip
-\centering\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{llll}
-  \linhacab \celcab{PREVISÃO} & \celcab{TREINO} & \celcab{VALIDAÇÃO} & \celcab{PESOS FINAIS}\\
-  Treino único (mai a nov/2026) & jul/2020 -- ago/2025 & set/2025 -- abr/2026 & até ago/2025\\
-  Expansiva, prevendo mai/2026 & jul/2020 -- ago/2025 & set/2025 -- abr/2026 & até abr/2026\\
-  Expansiva, prevendo nov/2026 & jul/2020 -- fev/2026 & mar/2026 -- out/2026 & até out/2026\\
-  \bottomrule
-\end{tabular}\par
-\legenda{Datas pelo mês do retorno previsto. Em ambos, para prever $t{+}1$ as entradas vão até o fechamento de $t$. A regressão linear não tem hiperparâmetros.}
-\vspace{3pt}
-\begin{block}{Por que comparar}
-  \scriptsize No treino único, o modelo que prevê nov/2026 não aprendeu nada depois de ago/2025. \textbf{A janela expansiva representa melhor o uso real.}
-\end{block}
-\end{frame}
-
-\begin{frame}{Treino único x janela expansiva --- modelo geral, teste}
-\centering\scriptsize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrrr}
-  \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{R$^2$ SEM NOV.}}\\
-  \linhacab \celcab{MODELO} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.} & \celcab{ÚNICO} & \celcab{EXP.}\\
-  Regressão linear & $-0{,}162$ & $-0{,}108$ & $-0{,}156$ & $-0{,}102$ & $-0{,}138$ & $-0{,}107$ & $-0{,}109$ & $-0{,}111$\\
-  MLP & $-0{,}081$ & $-0{,}030$ & $-0{,}075$ & $-0{,}024$ & $-0{,}094$ & $-0{,}020$ & $-0{,}153$ & $-0{,}123$\\
-  SVR & $-0{,}022$ & $-0{,}075$ & $-0{,}016$ & $-0{,}069$ & $0{,}041$ & $-0{,}012$ & $-0{,}085$ & $-0{,}094$\\
-  Árvore suave & $-0{,}023$ & $-0{,}047$ & $-0{,}017$ & $-0{,}041$ & $-0{,}040$ & $-0{,}072$ & $-0{,}074$ & $-0{,}084$\\
-  Floresta suave & $-0{,}024$ & $-0{,}014$ & $-0{,}019$ & $-0{,}008$ & $-0{,}024$ & $-0{,}056$ & $-0{,}071$ & $-0{,}084$\\
-  LSTM mensal & $-0{,}082$ & $-0{,}022$ & $-0{,}076$ & $-0{,}017$ & $-0{,}056$ & $-0{,}015$ & $-0{,}056$ & $-0{,}056$\\
-  BiLSTM mensal & $-0{,}035$ & $-0{,}101$ & $-0{,}030$ & $-0{,}096$ & $0{,}004$ & $0{,}002$ & $-0{,}063$ & $-0{,}075$\\
-  \midrule
-  LSTM diário & $-0{,}001$ & $-0{,}004$ & $-0{,}001$ & $-0{,}004$ & $0{,}002$ & $-0{,}002$ & $-0{,}003$ & $-0{,}003$\\
-  BiLSTM diário & $-0{,}004$ & $-0{,}008$ & $-0{,}004$ & $-0{,}008$ & $0{,}006$ & $0{,}008$ & $-0{,}003$ & $-0{,}002$\\
-  \bottomrule
-\end{tabular}\par
-\legenda{Mesmas linhas de teste nos dois protocolos. EXP.: pesos reestimados com treino $+$ validação. Uma semente. Diários não são comparáveis com os mensais.}
-\vspace{2pt}
-\begin{block}{Leitura}
-  \scriptsize \textbf{Nenhum modelo passa a ter R$^2$ de teste positivo.} Entre os mensais, 4 de 7 melhoram e 3 pioram: não há ganho sistemático. Com 7 meses de teste, um mês pesa muito na comparação.
-\end{block}
-\end{frame}
-
 \begin{frame}{MLP --- arquitetura escolhida por grupo (treino único)}
 \centering\scriptsize\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{lrccccc}
@@ -970,6 +1122,8 @@
   \scriptsize \textbf{NN5 é a mais escolhida (5 de 12 grupos), seguida de NN4 e NN2 (3 cada); o modelo geral usa NN1 e NN3 não é escolhida.} Em vários grupos a diferença entre arquiteturas é pequena.
 \end{block}
 \end{frame}
+
+\section{Apêndice --- resultados por setor}
 
 \begin{frame}{Resultados por setor --- validação}
 \centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
@@ -1171,61 +1325,71 @@
 \end{block}
 \end{frame}
 
-\begin{frame}{Geral ou setorial? (treino único)}
-\centering\scriptsize\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{lcccc}
-  \linhacab \celcab{MODELO} & \celcab{VENCE NA VALIDAÇÃO} & \celcab{VENCE NO TESTE} & \celcab{MESMO VENCEDOR} & \celcab{R$^2$ TESTE $>0$}\\
-  Regressão linear & 1 & 6 & 6 & 3\\
-  MLP & 9 & 6 & 6 & 1\\
-  SVR & 10 & 6 & 5 & 2\\
-  Árvore suave & 8 & 7 & 6 & 0\\
-  Floresta suave & 7 & 7 & 5 & 2\\
-  LSTM mensal & 4 & 9 & 4 & 4\\
-  BiLSTM mensal & 7 & 4 & 2 & 3\\
-  \midrule
-  LSTM diário & 1 & 5 & 7 & 5\\
-  BiLSTM diário & 4 & 6 & 5 & 1\\
-  \bottomrule
-\end{tabular}\par
-\legenda{Número de setores, de um total de 11. As três primeiras colunas comparam o setorial com o geral; a última conta os setores em que o setorial tem R$^2$ de teste positivo.}
-\vspace{3pt}
-\begin{block}{Leitura}
-  \scriptsize \textbf{Não há evidência consistente de que especializar por setor ajude.} Vencer o modelo geral não significa prever bem: quando o geral tem R$^2$ muito negativo, basta ao setorial errar menos. São muitas comparações, com teste curto e uma semente.
-\end{block}
+\begin{frame}{Principais ativos por setor}
+\setor{CONSUMER CYCLICAL}{\tk{LREN3} & Lojas Renner\\ \tk{MGLU3} & Magazine Luiza\\ \tk{CVCB3} & CVC Corp\\ \tk{CYRE3} & Cyrela Brazil Realty\\ \tk{AZZA3} & Azzas 2154 (Arezzo + Soma)}\hfill
+\setor{INDUSTRIALS}{\tk{WEGE3} & WEG\\ \tk{RENT3} & Localiza\\ \tk{RAIL3} & Rumo\\ \tk{EMBJ3} & Embraer\\ \tk{ITSA4} & Itaúsa}\hfill
+\setor{FINANCIAL SERVICES}{\tk{ITUB4} & Itaú Unibanco PN\\ \tk{BBDC4} & Bradesco PN\\ \tk{BBAS3} & Banco do Brasil\\ \tk{B3SA3} & B3\\ \tk{BBSE3} & BB Seguridade}\hfill
+\setor{BASIC MATERIALS}{\tk{VALE3} & Vale\\ \tk{GGBR4} & Gerdau\\ \tk{SUZB3} & Suzano\\ \tk{CSNA3} & CSN\\ \tk{KLBN4} & Klabin}\par
+\setor{UTILITIES}{\tk{EQTL3} & Equatorial Energia\\ \tk{CPFE3} & CPFL Energia\\ \tk{CMIG4} & Cemig\\ \tk{SBSP3} & Sabesp\\ \tk{ENEV3} & Eneva}\hfill
+\setor{CONSUMER DEFENSIVE}{\tk{ABEV3} & Ambev\\ \tk{ASAI3} & Assaí\\ \tk{MDIA3} & M. Dias Branco\\ \tk{NATU3} & Natura \&Co\\ \tk{MBRF3} & MBRF (Marfrig + BRF)}\hfill
+\setor{REAL ESTATE}{\tk{MRVE3} & MRV Engenharia\\ \tk{MULT3} & Multiplan\\ \tk{EZTC3} & EZTEC\\ \tk{CURY3} & Cury Construtora\\ \tk{ALOS3} & Allos}\hfill
+\setor{HEALTHCARE}{\tk{RADL3} & Raia Drogasil\\ \tk{HYPE3} & Hypera Pharma\\ \tk{FLRY3} & Fleury\\ \tk{RDOR3} & Rede D'Or São Luiz\\ \tk{ONCO3} & Oncoclínicas}\par
+\setor{ENERGY}{\tk{PETR4} & Petrobras PN\\ \tk{PRIO3} & PRIO\\ \tk{UGPA3} & Ultrapar\\ \tk{CSAN3} & Cosan\\ \tk{BRAV3} & Brava Energia}\hfill
+\setor{COMMUNICATION SERVICES}{\tk{VIVT3} & Telefônica Brasil (Vivo)\\ \tk{TIMS3} & TIM\\ \tk{CASH3} & Méliuz}\hfill
+\setor{TECHNOLOGY}{\tk{LWSA3} & Locaweb\\ \tk{TOTS3} & Totvs}\hfill
+\begin{minipage}[t]{0.235\textwidth}\mbox{}\end{minipage}\par
+\legenda{Ações mais representativas de cada setor (nem sempre as 5 mais líquidas coincidem com o total elegível) --- lista completa dos 123 ativos elegíveis disponível à parte.}
 \end{frame}
 
-\begin{frame}[plain]
-  \begin{center}
-    {\color{dexpiBlue}\Huge\bfseries Obrigado}\par\bigskip
-    {\color{dexpiBlue}Pedro Ivo --- Escola Politécnica, UFRJ}\par\bigskip\bigskip
-    \includegraphics[width=0.45\textwidth]{img/dexpi_logo.png}
-  \end{center}
+\section{Apêndice --- real x estimado por modelo}
+
+\begin{frame}{Real $\times$ estimado --- Regressão linear}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_linear_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_linear_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
 \end{frame}
 
-% =========================================================================
-\section{Referências}
-
-\newcommand{\refer}[1]{\hangindent=1.2em\hangafter=1 #1\par\medskip}
-
-\begin{frame}{Referências}
-\footnotesize
-\refer{\destaque{Gu, S.; Kelly, B.; Xiu, D.} (2020). Empirical Asset Pricing via Machine Learning. \textit{The Review of Financial Studies}, 33(5), 2223--2273.}
-\refer{\destaque{Boser, B. E.; Guyon, I. M.; Vapnik, V. N.} (1992). A Training Algorithm for Optimal Margin Classifiers. In: \textit{Proceedings of the 5th Annual Workshop on Computational Learning Theory (COLT)}, 144--152.}
-\refer{\destaque{Drucker, H.; Burges, C. J. C.; Kaufman, L.; Smola, A.; Vapnik, V.} (1997). Support Vector Regression Machines. In: \textit{Advances in Neural Information Processing Systems 9 (NIPS)}, 155--161.}
-\refer{\destaque{Akiba, T.; Sano, S.; Yanase, T.; Ohta, T.; Koyama, M.} (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. In: \textit{Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, 2623--2631.}
-\refer{\destaque{Rahimi, A.; Recht, B.} (2007). Random Features for Large-Scale Kernel Machines. In: \textit{Advances in Neural Information Processing Systems 20 (NIPS)}, 1177--1184.}
-\refer{\destaque{Paszke, A. et al.} (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. In: \textit{Advances in Neural Information Processing Systems 32 (NeurIPS)}.}
+\begin{frame}{Real $\times$ estimado --- MLP}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_mlp_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_mlp_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
 \end{frame}
 
-\begin{frame}{Referências --- árvores e redes recorrentes}
-\footnotesize
-\refer{\destaque{Breiman, L.; Friedman, J. H.; Olshen, R. A.; Stone, C. J.} (1984). \textit{Classification and Regression Trees}. Belmont: Wadsworth.}
-\refer{\destaque{Breiman, L.} (2001). Random Forests. \textit{Machine Learning}, 45(1), 5--32.}
-\refer{\destaque{İrsoy, O.; Y{\i}ld{\i}z, O. T.; Alpayd{\i}n, E.} (2012). Soft Decision Trees. In: \textit{Proceedings of the 21st International Conference on Pattern Recognition (ICPR)}, 1819--1822.}
-\refer{\destaque{Frosst, N.; Hinton, G.} (2017). Distilling a Neural Network Into a Soft Decision Tree. arXiv:1711.09784.}
-\refer{\destaque{Hochreiter, S.; Schmidhuber, J.} (1997). Long Short-Term Memory. \textit{Neural Computation}, 9(8), 1735--1780.}
-\refer{\destaque{Gers, F. A.; Schmidhuber, J.; Cummins, F.} (2000). Learning to Forget: Continual Prediction with LSTM. \textit{Neural Computation}, 12(10), 2451--2471.}
-\refer{\destaque{Schuster, M.; Paliwal, K. K.} (1997). Bidirectional Recurrent Neural Networks. \textit{IEEE Transactions on Signal Processing}, 45(11), 2673--2681.}
+\begin{frame}{Real $\times$ estimado --- SVR}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_svr_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_svr_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- Árvore suave}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_arvore_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_arvore_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- Floresta suave}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_floresta_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_floresta_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- LSTM}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_lstm_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_lstm_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- BiLSTM}
+\centering
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_bilstm_mensal.png}\par
+\includegraphics[width=\textwidth,height=0.40\textheight,keepaspectratio]{img/aval_bilstm_diario.png}
+\legenda{Teste. Em cima, mensal; embaixo, diário. Série: média entre os ativos em cada data $t$.}
 \end{frame}
 
 \end{document}
