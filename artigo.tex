@@ -1,0 +1,491 @@
+% Artigo: previsão do retorno em excesso de ações da B3 com aprendizado de máquina.
+% Segue a linha da apresentação (main.tex). Mesmo projeto do Overleaf dos slides:
+% para compilar o artigo, Menu > Main document > artigo.tex (pdfLaTeX + BibTeX);
+% as figuras são as da pasta img/, compartilhada com os slides.
+% NÃO foi compilado localmente.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[round,authoryear]{natbib}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlength{\parindent}{1.25em}
+\renewcommand{\arraystretch}{1.15}
+
+% Marcador exigido pela regra anti-alucinação do projeto: afirmação sem fonte conferida.
+\newcommand{\carencia}[1]{{\color{red!70!black}\textbf{[CARÊNCIA DE FONTE: #1]}}}
+\newcommand{\var}[1]{\texttt{#1}}
+\newcommand{\Roos}{R^2_{\mathrm{OOS}}}
+\newcommand{\Rc}{R^2_{\mathrm{c}}}
+
+\title{Previsão do retorno em excesso de ações da B3 com aprendizado de máquina:\\
+evidência em janela expansiva, mensal e diária}
+\author{Pedro Ivo\\
+\small Programa de Engenharia Elétrica (PEE/COPPE), Universidade Federal do Rio de Janeiro}
+\date{Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Este trabalho avalia se modelos não lineares de aprendizado de máquina preveem melhor que a regressão linear o retorno em excesso das ações líquidas da B3. Sete modelos (regressão linear, perceptron multicamadas, regressão por vetores de suporte, árvore suave, floresta de árvores suaves, LSTM e BiLSTM) são treinados com 16 características de preço, volume e câmbio e avaliados fora da amostra em janela expansiva, em que cada modelo é reestimado a cada mês (previsão mensal) ou a cada pregão (previsão diária) apenas com o que já era conhecido. O universo reúne, em média, cerca de 114 ações por mês, de junho de 2020 a novembro de 2026. O alvo é o retorno simples do ativo menos o CDI do mesmo período. No teste (7 meses e 165 pregões), nenhum modelo supera a previsão constante igual a zero no mensal; no diário, o melhor $R^2$ fora da amostra é $+0{,}0001$, e a diferença para zero é desprezível. O \textit{rank} IC médio fica entre $-0{,}11$ e $0{,}00$ no mensal e entre $-0{,}01$ e $0{,}02$ no diário. Carteiras que compram em pesos iguais os 10\% de ações com maior retorno previsto terminam abaixo do CDI em todos os modelos e horizontes. O período de teste inclui o pregão seguinte ao segundo turno das eleições (26/10/2026), com queda média de 22\% das ações elegíveis, o que pesa nos resultados econômicos. Com uma amostra curta, poucos ativos e sem características fundamentalistas, os resultados não reproduzem na B3 os ganhos de métodos não lineares documentados para o mercado americano.
+\medskip
+
+\noindent\textbf{Palavras-chave:} previsão de retornos; aprendizado de máquina; mercado de ações brasileiro; janela expansiva; redes neurais; apreçamento empírico de ativos.
+\end{abstract}
+
+\begin{center}
+\begin{minipage}{0.92\textwidth}
+\small
+\textbf{Abstract.} We test whether nonlinear machine-learning models forecast the excess returns of liquid Brazilian (B3) stocks better than linear regression. Seven models (linear regression, MLP, SVR, soft decision tree, soft forest, LSTM and BiLSTM) use 16 price, volume and exchange-rate characteristics and are evaluated out of sample with an expanding window, re-estimated every month (monthly forecasts) or every trading day (daily forecasts) using only information already available. The universe averages about 114 stocks per month, from June 2020 to November 2026. In the test sample (7 months and 165 trading days), no model beats the constant zero forecast at the monthly horizon; at the daily horizon the best out-of-sample $R^2$ is $+0.0001$. Top-decile equal-weighted portfolios end below the interbank rate (CDI) for every model and horizon. The test period includes the first trading session after the 2026 presidential runoff (26 October), which weighs on the economic results. With a short sample, few assets and no fundamental characteristics, the results do not reproduce in Brazil the gains of nonlinear methods reported for the U.S. market.
+
+\smallskip\noindent\textbf{Keywords:} return prediction; machine learning; Brazilian stock market; expanding window; neural networks; empirical asset pricing.
+\end{minipage}
+\end{center}
+
+\section{Introdução}
+
+Prever o retorno de ações individuais é um problema central de finanças: a previsão serve tanto para testar o que explica a diferença de retornos entre ativos quanto para montar carteiras. Nos últimos anos, uma literatura crescente aplica aprendizado de máquina a esse problema. \citet{gu2020empirical} comparam métodos lineares regularizados, árvores e redes neurais na previsão mensal de ações americanas com 94 características e relatam ganhos dos métodos não lineares, em especial das redes neurais, ainda que o $R^2$ mensal seja pequeno. Trabalhos posteriores exploram a estimação do fator estocástico de desconto com redes profundas \citep{chen2024deep}, o uso de árvores no apreçamento de ativos \citep{bryzgalova2025asset} e o desempenho de modelos com mais parâmetros que observações \citep{kelly2024virtue}.
+
+Não é óbvio que esses resultados valham em mercados menores. A B3 tem muito menos ativos líquidos que o mercado americano, uma história mais curta na amostra e, neste trabalho, apenas variáveis de preço, volume e câmbio. \carencia{levantar a literatura brasileira sobre previsão de retornos com aprendizado de máquina e sobre o desempenho de fatores na B3 (por exemplo, o NEFIN-USP), para posicionar a contribuição}
+
+Este trabalho investiga a pergunta: \emph{modelos não lineares preveem melhor que a regressão linear o retorno em excesso das ações líquidas da B3?} As contribuições são:
+\begin{enumerate}
+  \item uma base de ações da B3 com filtro de liquidez recalculado a cada mês e 16 características de preço, volume e câmbio, construída apenas com fontes públicas;
+  \item um protocolo de avaliação em janela expansiva, mensal e diário, em que modelos e hiperparâmetros são reestimados a cada período como ocorreria na prática, sem uso de informação futura;
+  \item a comparação de sete modelos, entre eles árvores e florestas suaves treinadas por gradiente e redes recorrentes (LSTM e BiLSTM), do ponto de vista estatístico ($R^2$, erro, \textit{rank} IC) e econômico (carteira simulada);
+  \item um resultado negativo, relatado com as suas limitações: nenhum modelo supera a previsão zero nem o CDI na amostra de teste.
+\end{enumerate}
+
+A Seção~\ref{sec:dados} descreve os dados e o universo; a Seção~\ref{sec:metodo}, o alvo, as características, os modelos e o protocolo; a Seção~\ref{sec:resultados}, os resultados; a Seção~\ref{sec:discussao}, a discussão e as limitações; a Seção~\ref{sec:conclusao} conclui.
+
+\section{Referencial}
+\label{sec:ref}
+
+O arcabouço seguido é o de \citet{gu2020empirical}: o retorno em excesso esperado de um ativo $i$ no período seguinte é uma função $g^*(\cdot)$ das características do ativo observadas em $t$,
+\begin{equation}
+  \mathbb{E}\!\left[\,r_{i,t+1}\mid z_{i,t}\right] = g^*(z_{i,t}),
+  \label{eq:gstar}
+\end{equation}
+única para todos os ativos e períodos. Estimar uma função comum, em vez de uma por ativo, empilha os dados e estabiliza a estimativa, já que a série de cada ativo é curta e ruidosa. Aqui o artigo de \citet{gu2020empirical} é uma referência metodológica entre várias: dele vêm a forma do problema, a família das arquiteturas de redes de uma a cinco camadas e a convenção do $R^2$ fora da amostra; o desenho dos dados, o protocolo de reestimação, as árvores suaves e as redes recorrentes seguem outras fontes, citadas na Seção~\ref{sec:modelos}.
+
+\begin{table}[t]
+\centering\small
+\caption{Este trabalho e \citet{gu2020empirical}.}
+\label{tab:comparacao}
+\begin{tabular}{@{}p{0.16\textwidth}p{0.36\textwidth}p{0.40\textwidth}@{}}
+\toprule
+ & \textbf{Gu, Kelly e Xiu (2020)} & \textbf{Este trabalho}\\
+\midrule
+Mercado & EUA, cerca de 30 mil ações & B3, cerca de 114 ações líquidas por mês\\
+Período & 1957--2016 & jun/2020 a nov/2026 (dados desde jun/2019)\\
+Características & 94, incluindo fundamentos & 16, de preço, volume e dólar\\
+Modelos & Lineares regularizados, GLM, árvores e redes neurais & Linear, MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM\\
+Horizonte & Mensal & Mensal e diário\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Dados e universo de ativos}
+\label{sec:dados}
+
+\subsection{Fontes}
+
+Três séries públicas, todas diárias, sustentam o trabalho. (i) Cotações e volumes das ações ordinárias e preferenciais da B3, do Yahoo Finance, com preços \emph{ajustados} (dividendos, juros sobre capital próprio e desdobramentos incorporados); delas saem o retorno do ativo, 15 características e o volume financeiro usado no filtro de liquidez. (ii) A taxa CDI, do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil, usada como taxa livre de risco. (iii) O dólar PTAX de venda (SGS, série 1), que fornece o retorno cambial usado como característica. A lista de tickers vem dos arquivos oficiais COTAHIST da B3, que também serviram para conferir pontualmente os preços do Yahoo.
+
+\subsection{Filtro de liquidez}
+
+Papéis pouco negociados têm preços defasados e não permitem montar ou desfazer posições de forma realista, o que compromete a avaliação econômica das previsões. Por isso, em cada mês, uma ação só entra no universo se (i) seu volume financeiro médio diário estiver entre os 30\% maiores do mês e (ii) ela tiver negociado em pelo menos 90\% dos pregões do mês. O corte é recalculado todo mês, de modo que a composição do universo gira ao longo do tempo (Figura~\ref{fig:elegiveis}). A distribuição de volume é muito concentrada: em julho de 2026, a mediana dos 410 ativos negociava cerca de R\$ 343 mil por dia, enquanto os 10\% mais líquidos passavam de R\$ 95 milhões por dia.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{img/ativos_elegiveis.png}
+\caption{Número de ativos elegíveis ao longo do tempo, com o corte de liquidez recalculado mês a mês. A amostra começa em junho de 2019.}
+\label{fig:elegiveis}
+\end{figure}
+
+\subsection{Amostra}
+
+Os dados do Yahoo cobrem 450 tickers desde 2016, mas a cobertura apresentou quedas periódicas entre 2016 e 2019; por isso, o painel começa em junho de 2019. As 16 características só ficam completas a partir de junho de 2020, porque a variação do momentum (\var{chmom}) exige até 12 meses de histórico contínuo; o primeiro ano é período de aquecimento e é descartado. A amostra de modelagem mensal reúne \textbf{8.767 observações ativo-mês}, 190 ativos distintos e 77 meses de características (junho de 2020 a outubro de 2026), o que dá em média 114 ativos por mês. O último dado é de 30 de novembro de 2026.
+
+\subsection{Análise exploratória}
+
+A autocorrelação (ACF) do retorno em excesso mensal (Figura~\ref{fig:acf}), calculada para cada ativo e depois promediada entre os 134 ativos com pelo menos 36 meses elegíveis (amostra a partir de janeiro de 2016, em média 86 meses por ativo), fica entre $-0{,}09$ e $0{,}04$ nas 24 defasagens, dentro da faixa de referência de um ativo ($\pm 0{,}21$). O retorno passado, sozinho, diz pouco sobre o do mês seguinte. A ACF do quadrado do retorno tem máximo de $0{,}07$ (defasagem 3), sem persistência clara de volatilidade na frequência mensal. Uma ACF nula não descarta relações não lineares nem com outras variáveis, que são o objeto dos modelos adiante.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{img/acf_premio_risco.png}
+\caption{Autocorrelação média do retorno em excesso mensal (retorno simples menos CDI). A faixa de 25\% a 75\% mostra a dispersão entre ativos, e não um intervalo de confiança da média.}
+\label{fig:acf}
+\end{figure}
+
+\section{Metodologia}
+\label{sec:metodo}
+
+\subsection{Alvo: retorno em excesso}
+
+O alvo é o retorno em excesso (prêmio de risco), no mesmo papel do \emph{T-bill} no artigo original de \citet{gu2020empirical}:
+\begin{equation}
+  Y_{i,t+1} = r_{i,t+1} - \mathrm{CDI}_{t+1},\qquad
+  r_{i,t+1} = \frac{P_{i,t+1}}{P_{i,t}} - 1,\qquad
+  \mathrm{CDI}_{t+1} = \prod_{d}\,(1+\mathrm{CDI}_d) - 1,
+  \label{eq:alvo}
+\end{equation}
+em que $P$ é o preço ajustado e o produto capitaliza o CDI diário sobre os pregões do período. Usa-se o retorno \emph{simples}, e não o logarítmico, por duas razões: é a convenção do retorno em excesso do artigo original e é coerente com o retorno de uma carteira, que é a média ponderada dos retornos simples. No horizonte diário, $t+1$ é o pregão seguinte. O retorno simples tem cauda longa: na amostra mensal, o alvo vai de $-97\%$ a $+291\%$.
+
+\subsection{Características}
+
+As 16 características são calculadas só com informação até o fim do período $t$ e prevêem $Y_{i,t+1}$ (Tabela~\ref{tab:features}). Reúnem momentum e reversão, risco, volume e liquidez, setor e câmbio, e se inspiram nas características de preço e volume de \citet{gu2020empirical}; as de natureza fundamentalista do artigo original não são usadas. \carencia{conferir a correspondência de cada característica com a do apêndice de Gu, Kelly e Xiu (2020) e citar as fontes originais de momentum, iliquidez e demais}
+
+\begin{table}[t]
+\centering\small
+\caption{Características usadas ($z_{i,t}$).}
+\label{tab:features}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.72\textwidth}@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Momentum e reversão}}\\
+\var{reversao\_1m} & Retorno do próprio mês (reversão de curto prazo).\\
+\var{momentum\_3m, 6m, 12m} & Retorno acumulado de $t{-}2$, $t{-}5$ e $t{-}11$ até $t{-}1$.\\
+\var{chmom} & \var{momentum\_6m} atual menos o de seis meses antes.\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Risco}}\\
+\var{maxret} & Maior retorno diário do mês.\\
+\var{retvol} & Desvio-padrão dos retornos diários do mês.\\
+\var{beta} & Sensibilidade ao mercado em 126 pregões.\\
+\var{idiovol} & Desvio-padrão dos resíduos da regressão do \var{beta}.\\
+\var{amplitude} & Média diária de (máximo $-$ mínimo)/fechamento.\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Volume e liquidez}}\\
+\var{dolvol} & Logaritmo do volume financeiro médio diário.\\
+\var{std\_dolvol} & Desvio-padrão do logaritmo do volume diário.\\
+\var{amihud} & Logaritmo da média de $|$retorno$|$/volume financeiro.\\
+\var{zerotrade} & Fração dos pregões sem negócio.\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Setor e câmbio}}\\
+\var{indmom} & Média do \var{momentum\_12m} das outras ações do setor.\\
+\var{retorno\_dolar} & Variação da PTAX de venda no mês (igual para todos os ativos).\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.92\textwidth}{\footnotesize ``Mercado'' é a média simples das ações elegíveis no mês anterior. O setor é o cadastro atual do Yahoo Finance, aplicado a todo o histórico.}
+\end{table}
+
+No horizonte diário, as mesmas características são calculadas com janelas móveis (um mês equivale a 21 pregões).
+
+\subsection{Modelo geral}
+
+O conjunto de dados é um painel (ativo $\times$ período) e um único modelo é estimado com todos os ativos, como na Equação~\ref{eq:gstar}. Isso aumenta a amostra de treino e estabiliza os coeficientes, em comparação com um modelo por ativo.
+
+\subsection{Protocolo de avaliação: janela expansiva}
+
+A avaliação imita o uso real. A cada período $t$ do teste, o modelo (i) usa apenas o que já é conhecido, isto é, as observações até $t-1$, cujo retorno já foi observado; (ii) separa os oito meses mais recentes como validação e usa o restante como treino; (iii) escolhe hiperparâmetros e número de épocas na validação; (iv) reestima os pesos com treino mais validação; (v) prevê $Y_{i,t+1}$ e avança. Esse é o protocolo do horizonte mensal; no diário, hiperparâmetros e épocas ficam fixos e só os pesos são refeitos a cada pregão, com todas as observações anteriores a ele. O período previsto nunca participa da escolha. A Tabela~\ref{tab:protocolo} resume os dois horizontes.
+
+\begin{table}[t]
+\centering\small
+\caption{Protocolo de avaliação por horizonte.}
+\label{tab:protocolo}
+\begin{tabular}{@{}p{0.27\textwidth}p{0.33\textwidth}p{0.33\textwidth}@{}}
+\toprule
+ & \textbf{Mensal} & \textbf{Diário}\\
+\midrule
+Alvo & Retorno do mês seguinte $-$ CDI & Retorno do pregão seguinte $-$ CDI\\
+Teste & 7 meses (maio a novembro de 2026): 831 observações (826 na LSTM e na BiLSTM) & 165 pregões (abril a novembro de 2026): 19.378 observações\\
+Janela da LSTM e da BiLSTM & 6 meses & 20 pregões\\
+Reestimação dos pesos & A cada mês & A cada pregão\\
+Hiperparâmetros e épocas & Escolhidos de novo a cada mês, nos 8 meses mais recentes & Fixos, escolhidos na validação anterior ao teste\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Regra contra vazamento de informação.} Para prever $t+1$, as entradas vão só até o fechamento de $t$; o treino usa apenas retornos já observados; e a padronização das características e do alvo (média zero e desvio um) usa estatísticas calculadas somente no treino. A regressão linear não é padronizada. No horizonte diário, refazer a busca de hiperparâmetros a cada pregão seria caro demais, por isso eles ficam fixos durante o teste e só os pesos são refeitos. A LSTM e a BiLSTM mensais precisam de 6 meses de histórico, o que reduz o teste de 831 para 826 observações. O Apêndice~\ref{ap:protocolo} compara a janela expansiva com o treino único.
+
+\subsection{Modelos}
+\label{sec:modelos}
+
+Sete modelos são comparados; a Tabela~\ref{tab:modelos} resume a estrutura, o treino e a calibração, e o Apêndice~\ref{ap:param} traz os parâmetros. Todos são implementados em PyTorch \citep{paszke2019pytorch}, com perda quadrática (exceto o SVR) e semente 42.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Os sete modelos.}
+\label{tab:modelos}
+\begin{tabular}{@{}p{0.13\textwidth}p{0.33\textwidth}p{0.27\textwidth}p{0.19\textwidth}@{}}
+\toprule
+\textbf{Modelo} & \textbf{Estrutura} & \textbf{Treino} & \textbf{Calibração}\\
+\midrule
+Regressão linear & 16 coeficientes e intercepto; sem regularização & Mínimos quadrados & Nenhuma\\
+MLP & NN1 a NN5: 1 a 5 camadas ocultas (32, 16, 8, 4, 2), ReLU & SGD com Nesterov; lote 200; até 2000 épocas & Optuna: arquitetura, L2, taxa e momentum\\
+SVR & Kernel RBF aproximado por 256 características de Fourier & Adam 0,01; lote 200; até 500 épocas & Optuna: $C$, $\varepsilon$ e $\gamma$\\
+Árvore suave & Profundidade 4: 15 nós e 16 folhas & Adam 0,001; lote 256; até 200 épocas & Fixa\\
+Floresta suave & 10 árvores de profundidade 4, com 8 das 16 características cada & Adam 0,001; lote 256; até 200 épocas & Fixa\\
+LSTM & 1 camada com 32 unidades; janela de 6 meses ou 20 pregões & Adam 0,001; lote 256 (diário: 1024); até 100 épocas & Fixa\\
+BiLSTM & Como a LSTM, com 32 unidades em cada sentido & Como a LSTM & Fixa\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.95\textwidth}{\footnotesize Árvore, floresta, LSTM e BiLSTM usam \textit{weight decay} de $10^{-4}$ e parada antecipada pela validação. A calibração (50 tentativas no mensal e 20 no diário) é feita com o Optuna \citep{akiba2019optuna}.}
+\end{table}
+
+\paragraph{Regressão linear.} $Y=\beta_0+\sum_{k=1}^{16}\beta_k X_k+\varepsilon$, estimada por mínimos quadrados, $\hat\beta=(X^\top X)^{-1}X^\top Y$. Não tem hiperparâmetros e serve de referência.
+
+\paragraph{MLP.} Rede totalmente conectada com ativação ReLU, $h=\mathrm{ReLU}(W_1X+b_1)$ e $\hat Y=W_2h+b_2$ no caso de uma camada oculta. Sem uma ativação não linear, empilhar camadas resultaria numa função linear. Seguindo \citet{gu2020empirical}, são cinco arquiteturas em pirâmide geométrica (NN1 a NN5), cada uma com uma camada a mais que a anterior, começando em 32 neurônios e caindo pela metade. Cada arquitetura tem a sua busca no Optuna e a de menor erro de validação é a escolhida a cada mês.
+
+\paragraph{SVR.} Introduzida para regressão por \citet{drucker1997support} a partir das máquinas de vetores de suporte de \citet{boser1992training}, a SVR ajusta uma função com uma faixa de tolerância $\varepsilon$ ao redor dela, minimizando $\tfrac12\|w\|^2 + C\sum_i(\xi_i+\xi_i^*)$. Aqui o kernel RBF, $K(x,x')=\exp(-\gamma\|x-x'\|^2)$, é aproximado por $D=256$ características aleatórias de Fourier \citep{rahimi2007random}, $z(x)=\sqrt{2/D}\cos(W^\top x+c)$, e o modelo $\hat Y=w^\top z(x)+b$ é treinado por gradiente (Adam) com a perda $\varepsilon$-insensível mais $\|w\|^2/(2Cn)$. Por ser linear em $z(x)$, não há vetores de suporte explícitos: o modelo é uma aproximação do SVR exato, e não o SVR exato.
+
+\paragraph{Árvore suave.} Na árvore clássica \citep{breiman1984cart}, cada nó faz um corte rígido numa variável. Na árvore suave \citep{irsoy2012soft,frosst2017distilling}, cada nó combina todas as variáveis, $p_n(x)=\sigma(w_n^\top x+b_n)$, e divide a observação em probabilidades; a previsão é $\hat Y=\sum_{\ell}P_\ell(x)v_\ell$, com $P_\ell$ o produto das probabilidades ao longo do caminho até a folha $\ell$. Assim a árvore inteira é derivável e treinada por gradiente. Usa-se profundidade 4 (15 nós e 16 folhas, 271 parâmetros).
+
+\paragraph{Floresta suave.} Média de 10 árvores suaves, cada uma com 8 das 16 características sorteadas uma vez, treinadas em conjunto (1.510 parâmetros). Difere da \emph{Random Forest} de \citet{breiman2001random}: não há \textit{bootstrap}; as características são sorteadas por árvore, e não a cada nó; as árvores são ajustadas juntas, com uma única perda sobre a média; e os nós são suaves. Por isso os resultados não devem ser lidos como os de uma Random Forest clássica.
+
+\paragraph{LSTM e BiLSTM.} A LSTM \citep{hochreiter1997lstm,gers2000forget} lê a janela de $L$ períodos em ordem e decide o que esquecer ($f_s$), gravar ($i_s$) e expor ($o_s$):
+\begin{align*}
+  f_s &= \sigma(W_f x_s+U_f h_{s-1}+b_f), & i_s &= \sigma(W_i x_s+U_i h_{s-1}+b_i),\\
+  o_s &= \sigma(W_o x_s+U_o h_{s-1}+b_o), & \tilde c_s &= \tanh(W_c x_s+U_c h_{s-1}+b_c),\\
+  c_s &= f_s\odot c_{s-1}+i_s\odot\tilde c_s, & h_s &= o_s\odot\tanh(c_s),
+\end{align*}
+com $\hat Y=w^\top h_t+b$. As entradas são as 16 características dos $L$ últimos períodos (6 meses ou 20 pregões). A BiLSTM \citep{schuster1997bidirectional} lê a mesma janela nos dois sentidos e concatena os estados finais; como a janela termina em $t$ e o alvo é o período seguinte, o sentido inverso só percorre períodos já observados, e não há informação do futuro.
+
+\subsection{Métricas}
+
+A avaliação é feita sobre todas as previsões do teste. Sejam $Y$ o retorno em excesso realizado e $\hat Y$ o previsto.
+\begin{itemize}
+  \item \textbf{$R^2$ fora da amostra} $\Roos=1-\sum(Y-\hat Y)^2/\sum Y^2$, a convenção de \citet{gu2020empirical}, que compara o modelo com a previsão constante igual a zero (sem centralizar pela média). Prever zero tem $\Roos=0$ por construção.
+  \item \textbf{$R^2$ centrado} $\Rc=1-\sum(Y-\hat Y)^2/\sum(Y-\bar Y)^2$, o $R^2$ usual, com $\bar Y$ a média do próprio teste. Valor negativo significa que prever essa média teria errado menos. Como $\bar Y$ não é conhecida no momento da previsão, este é um benchmark favorável ao ``modelo'' constante.
+  \item \textbf{Erro (RMSE)}, calculado em cada data do teste e depois promediado (com o desvio-padrão) entre as datas, em pontos percentuais. A raiz volta o erro à unidade do retorno e facilita a leitura.
+  \item \textbf{\textit{Rank} IC}: média, entre as datas, da correlação de Spearman entre o retorno previsto e o realizado nos ativos da data; mede só a capacidade de ordenar os ativos, que é o que importa para montar carteiras.
+  \item \textbf{Carteira simulada}: em cada data, compra-se, em pesos iguais, os 10\% de ações com maior retorno previsto e mantém-se por um período, reinvestindo, a partir de R\$ 100 mil. Comparam-se o patrimônio \emph{estimado} (retornos previstos mais CDI), o \emph{realizado} (retornos realizados mais CDI), o \emph{mercado} (todas as ações elegíveis em pesos iguais) e o CDI. É uma simulação sem corretagem, impostos, impacto de preço nem restrição de lote.
+\end{itemize}
+
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Poder preditivo}
+
+A Tabela~\ref{tab:metricas} reúne as métricas estatísticas do teste. No horizonte mensal, o $R^2$ centrado é negativo nos sete modelos (de $-0{,}108$ a $-0{,}014$; prever zero dá $-0{,}006$), e o $\Roos$ também é negativo em todos (de $-0{,}102$ a $-0{,}008$): nenhum modelo supera a previsão zero. A floresta suave e a LSTM são as que mais se aproximam; a regressão linear é a pior. No horizonte diário, todos ficam praticamente empatados com zero: o $\Roos$ varia de $-0{,}0062$ a $+0{,}0001$, e só a floresta suave fica acima de zero, por $0{,}0001$.
+
+O erro dos modelos é praticamente o de prever zero (Tabela~\ref{tab:metricas}): no mensal, o RMSE médio vai de 15,94\% a 16,49\% contra 15,97\% de prever zero, com desvio-padrão entre datas de 6,9 a 8,1 pontos percentuais, o que torna as diferenças pequenas diante da variação entre meses. Mensal e diário não se comparam no RMSE, porque o horizonte muda a escala do retorno.
+
+O \textit{rank} IC dá o mesmo recado. No mensal, vai de $-0{,}107$ (regressão linear) a $+0{,}002$ (BiLSTM); no diário, de $-0{,}006$ a $+0{,}017$ (MLP). Em nenhum caso há ordenação sistematicamente informativa. A correlação entre previsto e realizado é negativa no mensal (de $-0{,}31$ a $-0{,}02$) e quase nula no diário, e a inclinação da regressão do realizado sobre o previsto (Apêndice~\ref{ap:completa}) é negativa nos sete modelos no mensal: as previsões não são calibradas. Nenhum teste de significância foi feito; com 7 meses e uma única semente, a incerteza é grande em ambos os sentidos.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Métricas estatísticas no teste, em janela expansiva.}
+\label{tab:metricas}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Mensal} (7 meses)} & \multicolumn{5}{c}{\textbf{Diário} (165 pregões)}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+\textbf{Modelo} & $\Roos$ & $\Rc$ & \multicolumn{2}{c}{RMSE (\%)} & \textit{rank} IC & $\Roos$ & $\Rc$ & \multicolumn{2}{c}{RMSE (\%)} & \textit{rank} IC\\
+\midrule
+Regressão linear & $-0{,}102$ & $-0{,}108$ & 16,49 & $\pm$ 7,76 & $-0{,}107$ & $-0{,}0038$ & $-0{,}0040$ & 3,01 & $\pm$ 2,22 & $-0{,}006$\\
+MLP & $-0{,}024$ & $-0{,}030$ & 16,10 & $\pm$ 6,92 & $-0{,}020$ & $-0{,}0010$ & $-0{,}0012$ & 3,00 & $\pm$ 2,22 & $0{,}017$\\
+SVR & $-0{,}069$ & $-0{,}075$ & 16,30 & $\pm$ 7,50 & $-0{,}012$ & $-0{,}0062$ & $-0{,}0064$ & 3,01 & $\pm$ 2,22 & $0{,}014$\\
+Árvore suave & $-0{,}041$ & $-0{,}047$ & 16,15 & $\pm$ 7,25 & $-0{,}072$ & $-0{,}0007$ & $-0{,}0010$ & 3,01 & $\pm$ 2,21 & $0{,}003$\\
+Floresta suave & $-0{,}008$ & $-0{,}014$ & 15,97 & $\pm$ 6,90 & $-0{,}056$ & $0{,}0001$ & $-0{,}0002$ & 3,01 & $\pm$ 2,21 & $0{,}002$\\
+LSTM & $-0{,}017$ & $-0{,}022$ & 15,94 & $\pm$ 7,23 & $-0{,}015$ & $-0{,}0026$ & $-0{,}0028$ & 3,01 & $\pm$ 2,22 & $0{,}010$\\
+BiLSTM & $-0{,}096$ & $-0{,}101$ & 16,32 & $\pm$ 8,06 & $0{,}002$ & $-0{,}0003$ & $-0{,}0006$ & 3,00 & $\pm$ 2,22 & $0{,}007$\\
+\midrule
+\textit{Prever zero} & $0$ & $-0{,}006$ & 15,97 & $\pm$ 6,70 & --- & $0$ & $-0{,}0002$ & 3,01 & $\pm$ 2,21 & ---\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\textwidth}{\footnotesize RMSE: média $\pm$ desvio-padrão entre as datas do teste (7 meses; 165 pregões). O \textit{rank} IC não existe para a previsão constante. Uma semente.}
+\end{table}
+
+A Figura~\ref{fig:real} mostra, por data, a média entre os ativos do retorno em excesso realizado e do estimado. Em todos os modelos o estimado é quase constante e próximo de zero, enquanto o realizado oscila (de cerca de $-18\%$ em outubro a $+16\%$ em novembro no mensal). Os modelos, portanto, não antecipam nem a direção nem a magnitude do movimento do mercado como um todo.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{img/real_estimado_todos.png}
+\caption{Retorno em excesso realizado e estimado no teste, janela expansiva. Cada ponto é a média entre os ativos em uma data $t$ (mês ou pregão); o retorno é o do período seguinte. A linha pontilhada marca o período que contém 26/10/2026, o primeiro pregão após o segundo turno das eleições.}
+\label{fig:real}
+\end{figure}
+
+\subsection{Resultado econômico: carteiras}
+
+Um $R^2$ baixo não impede, em princípio, que a ordenação dos ativos seja útil. A Tabela~\ref{tab:carteira} e as Figuras~\ref{fig:cart-m} e~\ref{fig:cart-d} mostram a carteira dos 10\% de ações com maior retorno previsto, sem custos. No mensal, todas as carteiras prometiam superar o CDI (de R\$ 109,9 mil a R\$ 124,9 mil, contra R\$ 107,9 mil) e nenhuma superou: terminaram entre R\$ 75,9 mil e R\$ 103,1 mil. Só o MLP (R\$ 103,1 mil) e a floresta suave (R\$ 95,9 mil) terminaram acima da carteira de mercado em pesos iguais (R\$ 95,3 mil), por margens pequenas em uma amostra de sete meses. No diário, as carteiras terminaram entre R\$ 61,3 mil e R\$ 92,6 mil, todas abaixo do CDI (R\$ 109,0 mil) e do mercado (R\$ 93,4 mil).
+
+O patrimônio estimado acima do CDI não indica qualidade do modelo: como as ações são escolhidas por serem as de maior retorno \emph{previsto}, o retorno previsto da carteira é positivo por construção, e a distância entre estimado e realizado mede, antes de tudo, o quanto a previsão é ruidosa.
+
+\begin{table}[t]
+\centering\small
+\caption{Patrimônio final da carteira dos 10\% de maior retorno previsto (R\$ mil, a partir de 100), sem custos.}
+\label{tab:carteira}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Mensal}} & \multicolumn{2}{c}{\textbf{Diário}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Modelo} & estimado & realizado & estimado & realizado\\
+\midrule
+Regressão linear & 118,5 & 78,8 & 128,9 & 61,3\\
+MLP & 114,0 & 103,1 & 142,4 & 68,5\\
+SVR & 109,9 & 93,5 & 164,4 & 92,6\\
+Árvore suave & 114,6 & 92,2 & 116,4 & 66,5\\
+Floresta suave & 111,6 & 95,9 & 116,3 & 70,7\\
+LSTM & 115,3 & 90,3 & 140,3 & 73,6\\
+BiLSTM & 124,9 & 75,9 & 148,4 & 63,1\\
+\midrule
+Mercado (pesos iguais) & \multicolumn{2}{c}{95,3} & \multicolumn{2}{c}{93,4}\\
+CDI & \multicolumn{2}{c}{107,9} & \multicolumn{2}{c}{109,0}\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.9\textwidth}{\footnotesize O mercado mensal vale R\$ 95,7 mil para a LSTM e a BiLSTM, cujo teste tem 826 observações.}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{img/carteira_mensal.png}
+\caption{Carteira mensal. R\$ 100.000 no início do teste; a cada mês, compra em pesos iguais os 10\% de ações com maior retorno previsto pelo modelo reestimado naquele mês. Estimado: previstos mais CDI; o que aconteceu: realizados mais CDI. Sem custos nem impostos. A linha pontilhada marca outubro, que inclui 26/10.}
+\label{fig:cart-m}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{img/carteira_diario.png}
+\caption{Carteira diária. A cada pregão, compra em pesos iguais os 10\% de ações com maior retorno previsto. Estimado: previstos mais CDI; o que aconteceu: realizados mais CDI. Sem custos nem impostos. A linha pontilhada marca 26/10/2026, o primeiro pregão após o segundo turno.}
+\label{fig:cart-d}
+\end{figure}
+
+\subsection{O pregão de 26 de outubro de 2026}
+
+O teste inclui um evento extremo. No pregão de 26/10/2026, o primeiro após o segundo turno das eleições, o retorno em excesso médio das ações elegíveis foi de aproximadamente $-22\%$, e as carteiras dos sete modelos caíram de 29\% a 50\% nesse único pregão. Na véspera, seis das sete carteiras estavam acima do CDI. No mensal, o mercado em pesos iguais perdeu 17\% em outubro, e as carteiras, de 4\% a 30\%. A queda foi conferida contra o arquivo COTAHIST da B3 para alguns papéis (por exemplo, MGLU3 $-58\%$ e SIMH3 $-65\%$ naquele pregão; PETR4 $-8\%$ e VALE3 $+4\%$), de modo que não é erro de dados. Como o evento concentra boa parte da perda das carteiras, os resultados econômicos do teste dependem fortemente dele, e a amostra não permite separar o desempenho dos modelos do efeito de um único dia.
+
+\section{Discussão e limitações}
+\label{sec:discussao}
+
+\paragraph{O que os resultados indicam.} Nesta amostra, os modelos não lineares não superam a regressão linear de forma consistente, mas também não superam a previsão zero, de modo que a ausência de vantagem sobre a linear convive com a ausência de qualquer poder preditivo demonstrado. No mensal, os modelos de menor erro (floresta suave, LSTM, MLP) têm erro quase igual ao de prever zero, e as previsões médias da Figura~\ref{fig:real} ficam coladas a zero, sem evidência de que captem estrutura; a regressão linear, sem regularização, é a pior no $\Roos$. No diário, as diferenças são de ordem $10^{-3}$ do $R^2$, indistinguíveis de zero sem teste formal.
+
+\paragraph{Por que o resultado pode diferir do americano.} Algumas hipóteses, não testadas aqui, são coerentes com o contraste da Tabela~\ref{tab:comparacao}: o universo é de cerca de 114 ativos por mês, contra dezenas de milhares; o histórico é de aproximadamente seis anos; e as características são só de preço, volume e câmbio, sem fundamentos. Com tão poucas observações, modelos com milhares de parâmetros (LSTM, BiLSTM, floresta) têm muito mais flexibilidade que dados. \carencia{discutir à luz de \citet{kelly2024virtue} apenas se a leitura da hipótese de ``virtude da complexidade'' for conferida na fonte}
+
+\paragraph{Limitações.}
+\begin{itemize}
+  \item \emph{Teste curto e já consultado.} São 7 meses e 165 pregões, e o conjunto de teste foi consultado repetidamente durante o desenvolvimento do código, de modo que os resultados não são uma avaliação virgem. Não há teste de significância.
+  \item \emph{Evento extremo.} O pregão de 26/10/2026 concentra grande parte da perda das carteiras.
+  \item \emph{Uma única semente (42)} para os modelos treinados por gradiente. O MLP é instável entre sementes, e a variação entre sementes não foi medida no protocolo principal.
+  \item \emph{Qualidade dos dados.} O Yahoo Finance é uma fonte gratuita e não oficial. Quatro retornos diários que são erros de ajuste (AZUL3 a partir de 06/02/2026; UGPA3, 28/06/2021; PCAR3, 01/03/2021; NATU3, 16/09/2019) foram descartados apenas no horizonte diário; erros semelhantes podem afetar o painel mensal. Os dados do Yahoo foram mantidos, sem correção com a base da B3.
+  \item \emph{Viés de sobrevivência parcial.} Dos 781 tickers ON/PN listados no COTAHIST desde 2016, 329 não retornaram dados do Yahoo, em geral papéis deslistados ou que mudaram de ticker, e ficam fora da amostra. O setor usado em \var{indmom} é o cadastro atual do Yahoo, aplicado a todo o histórico.
+  \item \emph{Benchmarks e custos.} O mercado de referência é a média simples das ações elegíveis, e não um índice; as carteiras da Tabela~\ref{tab:carteira} não têm custos de transação (o Apêndice~\ref{ap:completa} traz uma hipótese ilustrativa) e são só compradas, sem a carteira comprada e vendida nem alfa contra fatores de risco.
+  \item \emph{Escolha dos hiperparâmetros.} Árvore, floresta, LSTM e BiLSTM usam hiperparâmetros fixos, sem calibração; MLP e SVR são calibrados, e no diário os hiperparâmetros ficam fixos durante o teste. A floresta suave não é a \textit{Random Forest} clássica, e o SVR é uma aproximação do exato.
+\end{itemize}
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho comparou sete modelos de previsão do retorno em excesso das ações líquidas da B3, em janela expansiva mensal e diária, com 16 características de preço, volume e câmbio. Na amostra de teste, nenhum modelo supera a previsão zero em $\Roos$ no horizonte mensal; no diário, o melhor $\Roos$ é $+0{,}0001$. O \textit{rank} IC é próximo de zero, e as carteiras dos 10\% de maior retorno previsto ficam abaixo do CDI em todos os modelos. A conclusão, portanto, não é a de que métodos não lineares sejam inúteis na B3, e sim a de que, com este universo, esta janela de dados e este conjunto de características, eles não mostraram vantagem sobre uma previsão trivial, e o teste disponível é curto e dominado por um evento extremo.
+
+Os próximos passos naturais são: ampliar a amostra e o conjunto de características, incluindo fundamentos; medir a variação entre sementes e testar a significância das diferenças; incluir modelos lineares regularizados (Ridge, Lasso e \textit{Elastic Net}), que costumam ser mais estáveis em amostras pequenas, e modelos de \textit{boosting}; avaliar a carteira comprada e vendida contra fatores de risco do mercado brasileiro; incluir custos de transação e analisar a importância das características.
+
+\bibliographystyle{plainnat}
+\bibliography{referencias}
+
+\appendix
+
+\section{Parâmetros dos modelos}
+\label{ap:param}
+
+\begin{table}[h]
+\centering\small
+\caption{Parâmetros dos modelos.}
+\begin{tabular}{@{}p{0.17\textwidth}p{0.75\textwidth}@{}}
+\toprule
+\textbf{Modelo} & \textbf{Parâmetros}\\
+\midrule
+Regressão linear & 17 parâmetros (intercepto e 16 coeficientes); mínimos quadrados em precisão dupla; sem padronização, hiperparâmetros ou regularização.\\
+MLP & NN1 a NN5, escolhida a cada mês pela validação; inicialização Glorot uniforme; MSE; SGD com momentum de Nesterov; lote 200; até 2000 épocas; parada quando a perda de \emph{treino} não cai $10^{-4}$ por mais de 10 épocas. Busca no Optuna (TPE, 50 tentativas por arquitetura, menor MSE de validação): L2 ($\alpha$) de $10^{-5}$ a $1$, taxa inicial de $10^{-4}$ a $10^{-1}$, regra da taxa (constante, \textit{invscaling} ou adaptativa) e momentum de $0$ a $0{,}99$.\\
+SVR & RBF aproximado por 256 características de Fourier fixas; 257 parâmetros treinados (256 pesos e um viés); perda $\varepsilon$-insensível mais $\|w\|^2/(2Cn)$; Adam, taxa $0{,}01$; lote 200; até 500 épocas; mesma regra de parada do MLP. Busca no Optuna (50 tentativas): $C$ de $10^{-3}$ a $10^{2}$, $\varepsilon$ de $10^{-4}$ a $1$ (na escala do alvo padronizado) e $\gamma$ de $10^{-3}$ a $10$.\\
+Árvore suave & Profundidade 4; 271 parâmetros ($15\times17$ nos nós e 16 valores de folha); folhas iniciadas em zero; MSE; Adam, taxa $0{,}001$; \textit{weight decay} $10^{-4}$; lote 256; até 200 épocas; parada antecipada com paciência de 10 épocas na validação (fica o melhor modelo). Sem calibração.\\
+Floresta suave & 10 árvores de profundidade 4; 8 das 16 características por árvore, sorteadas uma vez; 1.510 parâmetros; média simples, treinadas em conjunto; demais itens como a árvore suave.\\
+LSTM & 1 camada recorrente de 32 unidades e uma saída linear; 6.433 parâmetros; janela de 6 meses (mensal) ou 20 pregões (diário); sem \textit{dropout}; Adam, taxa $0{,}001$; \textit{weight decay} $10^{-4}$; lote 256 (diário: 1024); até 100 épocas; parada antecipada com paciência de 10. Sem calibração.\\
+BiLSTM & Como a LSTM, com 32 unidades em cada sentido (64 na entrada da saída linear); 12.865 parâmetros.\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{0.95\textwidth}{\footnotesize Em todos, features e alvo são padronizados com as estatísticas do treino (exceto no linear) e a semente é 42. Na janela expansiva, o número de épocas vem da validação e os pesos são refeitos com treino mais validação. No mensal, a calibração do MLP e do SVR é refeita a cada mês; no diário, os hiperparâmetros ficam fixos durante o teste.}
+\end{table}
+
+\section{Métricas completas e carteira com custo}
+\label{ap:completa}
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{Métricas adicionais no teste. Corr.: correlação entre previsto e realizado. Inclin.: inclinação da regressão do realizado sobre o previsto (1 indica previsão bem calibrada).}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Mensal}} & \multicolumn{3}{c}{\textbf{Diário}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Modelo} & Corr. & Inclin. & Acerto do sinal & Corr. & Inclin. & Acerto do sinal\\
+\midrule
+Regressão linear & $-0{,}31$ & $-2{,}16$ & 51,5\% & $-0{,}01$ & $-0{,}18$ & 51,9\%\\
+MLP & $-0{,}06$ & $-0{,}51$ & 53,7\% & $0{,}01$ & $0{,}26$ & 51,6\%\\
+SVR & $-0{,}29$ & $-2{,}72$ & 51,7\% & $0{,}01$ & $0{,}12$ & 52,6\%\\
+Árvore suave & $-0{,}25$ & $-3{,}10$ & 50,9\% & $-0{,}01$ & $-0{,}40$ & 51,9\%\\
+Floresta suave & $-0{,}06$ & $-0{,}92$ & 49,7\% & $0{,}01$ & $0{,}42$ & 52,3\%\\
+LSTM & $-0{,}02$ & $-0{,}19$ & 53,5\% & $0{,}00$ & $0{,}02$ & 51,1\%\\
+BiLSTM & $-0{,}18$ & $-0{,}94$ & 56,7\% & $0{,}03$ & $0{,}44$ & 51,6\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Carteira com custo ilustrativo e giro. Hipótese: 0,1\% sobre o valor comprado ou vendido; giro médio é a fração da carteira trocada por período. Patrimônio final realizado, em R\$ mil.}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Mensal}} & \multicolumn{3}{c}{\textbf{Diário}}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Modelo} & sem custo & com custo & giro & sem custo & com custo & giro\\
+\midrule
+Regressão linear & 78,8 & 77,9 & 0,90 & 61,3 & 57,3 & 0,20\\
+MLP & 103,1 & 102,3 & 0,54 & 68,5 & 53,9 & 0,72\\
+SVR & 93,5 & 92,5 & 0,76 & 92,6 & 76,8 & 0,57\\
+Árvore suave & 92,2 & 91,2 & 0,74 & 66,5 & 59,8 & 0,32\\
+Floresta suave & 95,9 & 95,0 & 0,68 & 70,7 & 65,9 & 0,21\\
+LSTM & 90,3 & 89,5 & 0,65 & 73,6 & 62,9 & 0,48\\
+BiLSTM & 75,9 & 75,2 & 0,65 & 63,1 & 53,4 & 0,50\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Sensibilidade ao protocolo (previsão mensal)}
+\label{ap:protocolo}
+
+A janela expansiva é o protocolo principal por desenho. A Tabela~\ref{tab:protocolos} compara, nas mesmas linhas de teste, três versões: \emph{fixo} (treino único, o modelo do primeiro passo aplicado a todo o teste); \emph{separada} (janela expansiva com pesos estimados só no treino); e \emph{reajuste} (janela expansiva com pesos refeitos com treino mais validação, a versão usada nas demais seções). O efeito da janela expansiva não é uniforme: ela melhora a regressão linear, o MLP, a floresta suave e a LSTM e piora o SVR, a árvore suave e a BiLSTM em relação ao treino único. Em todas as versões o $R^2$ centrado é negativo.
+
+\begin{table}[h]
+\centering\small
+\caption{$R^2$ centrado no teste mensal por versão do protocolo.}
+\label{tab:protocolos}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Modelo} & fixo & separada & reajuste\\
+\midrule
+Regressão linear & $-0{,}162$ & $-0{,}125$ & $-0{,}108$\\
+MLP & $-0{,}081$ & $-0{,}047$ & $-0{,}030$\\
+SVR & $-0{,}022$ & $-0{,}077$ & $-0{,}075$\\
+Árvore suave & $-0{,}023$ & $-0{,}043$ & $-0{,}047$\\
+Floresta suave & $-0{,}024$ & $-0{,}008$ & $-0{,}014$\\
+LSTM & $-0{,}082$ & $-0{,}016$ & $-0{,}022$\\
+BiLSTM & $-0{,}035$ & $-0{,}082$ & $-0{,}101$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
