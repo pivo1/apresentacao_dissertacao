@@ -220,6 +220,15 @@ Hiperparâmetros e épocas & Escolhidos de novo a cada mês, nos 8 meses mais re
 
 \emph{Regra contra vazamento de informação.} Para prever $t+1$, as entradas vão só até o fechamento de $t$; o treino usa apenas retornos já observados; e a padronização das características e do alvo (média zero e desvio um) usa estatísticas calculadas somente no treino. A regressão linear não é padronizada. No horizonte diário, refazer a busca de hiperparâmetros a cada pregão seria caro demais, por isso eles ficam fixos durante o teste e só os pesos são refeitos. A LSTM e a BiLSTM mensais precisam de 6 meses de histórico, o que reduz o teste de 831 para 826 observações. O Apêndice~\ref{ap:protocolo} compara a janela expansiva com o treino único.
 
+A Figura~\ref{fig:curvas} mostra a perda de treino e de validação por época dos modelos cujo número de épocas vem da validação (árvore suave, floresta suave, LSTM e BiLSTM), no primeiro passo da janela expansiva. A perda de treino cai pouco, e a de validação para de melhorar cedo: a melhor época é a 2 nos modelos diários (a floresta suave, 15) e vai de 4 a 23 nos mensais. Nas redes recorrentes a validação volta a subir depois disso, e a parada antecipada guarda esse ponto. As duas perdas não se comparam em nível, porque treino e validação cobrem períodos diferentes. O MLP e o SVR não aparecem: param pela perda de treino e têm os hiperparâmetros escolhidos pelo Optuna.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{img/curvas_epocas.png}
+\caption{Perda de treino e de validação por época no primeiro passo da janela expansiva (semente 42). Mensal: treino até julho de 2025 e validação de agosto de 2025 a março de 2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE com o alvo padronizado pelo treino. A linha pontilhada marca a melhor época na validação.}
+\label{fig:curvas}
+\end{figure}
+
 \subsection{Modelos}
 \label{sec:modelos}
 
