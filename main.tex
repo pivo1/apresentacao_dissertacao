@@ -100,73 +100,39 @@
 \end{frame}
 
 \begin{frame}{O que prever: preço, retorno ou prêmio de risco?}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-  \formula{Preço $P_t$ $\;\to\;$ Retorno $r_{t+1}$ $\;\to\;$ Prêmio de risco $Y_{t+1}$}
-  \vspace{6pt}\scriptsize
-  \bolinha{1}\; \destaque{Preço}\par
-  O nível do preço não é estacionário: tem tendência e não volta a uma média. Prever \textit{``o preço de amanhã''} parece fácil, pois $P_{t+1}\approx P_t$ já acerta quase tudo --- mas isso é inércia, não previsão.\par
-  \realce{Um R$^2$ alto sobre preços não indica nenhum poder preditivo.}\par\medskip
-  \bolinha{2}\; \destaque{Retorno}\par
-  $r_{t+1}=P_{t+1}/P_t-1$ mede só a \textit{variação} percentual do preço. É aproximadamente estacionário e está na mesma escala para qualquer ativo --- o que permite empilhar ações de preços e setores diferentes em um único modelo.\par\medskip
-  \bolinha{3}\; \destaque{Prêmio de risco (retorno em excesso)}\par
-  $Y_{t+1}=r_{t+1}-\mathrm{CDI}_{t+1}$ retira a parte que o investidor receberia sem assumir risco. Sobra a remuneração pelo risco de estar em ações --- exatamente o que a teoria de apreçamento de ativos busca explicar.
-\end{column}
-\begin{column}{0.46\textwidth}
-  \begin{block}{Por que não prever o preço}
-    Se o preço seguisse um passeio aleatório, $P_{t+1}=P_t+\varepsilon_{t+1}$, o melhor palpite seria o preço de hoje. Todo o ganho do modelo precisa vir de $\varepsilon$ --- ou seja, \textbf{da variação, que é o próprio retorno}. Prever o retorno remove a parte trivial do problema e deixa só a parte informativa.
-  \end{block}
-  \begin{block}{Por que o excesso sobre o CDI}
-    Os juros mudam ao longo do tempo (a Selic oscilou fortemente na amostra). Sem descontá-los, o modelo aprenderia o nível da taxa de juros em vez de diferenças entre ações. Subtrair o CDI isola o que é específico do ativo.
-  \end{block}
-\end{column}
-\end{columns}
+\centering
+\formula{Preço $P_t$ $\;\to\;$ Retorno $r_{t+1}$ $\;\to\;$ Prêmio de risco $Y_{t+1}$}
+\vspace{10pt}\footnotesize\renewcommand{\arraystretch}{1.8}
+\begin{tabular}{@{}p{0.17\textwidth}p{0.25\textwidth}p{0.50\textwidth}@{}}
+  \linhacab \celcab{OPÇÃO} & \celcab{DEFINIÇÃO} & \celcab{AVALIAÇÃO}\\
+  \destaque{Preço} & $P_t$ & Não estacionário: repetir o preço de hoje já dá R$^2$ alto, sem prever nada.\\
+  \destaque{Retorno} & $r_{t+1}=P_{t+1}/P_t-1$ & Aproximadamente estacionário e comparável entre ações.\\
+  \destaque{Prêmio de risco} & $Y_{t+1}=r_{t+1}-\mathrm{CDI}_{t+1}$ & Desconta o que se ganha sem risco, que varia com os juros.\\
+  \bottomrule
+\end{tabular}\par
+\vspace{10pt}
+\formula{Alvo deste trabalho: o prêmio de risco $Y_{t+1}$}
 \end{frame}
 
-\begin{frame}{Ideia central do artigo original}
-\begin{columns}[T]
-\begin{column}{0.49\textwidth}
-  \formula{$E[r_{i,t+1}\mid z_{i,t}] = g^*(z_{i,t})$}
-  \vspace{6pt}\footnotesize
-  \destaque{r}\; retorno em excesso do ativo $i$ no mês $t{+}1$ (retorno $-$ taxa livre de risco) --- o que o modelo tenta prever.\par\medskip
-  \destaque{z}\; vetor de características do ativo no mês $t$ --- no artigo original, 94 variáveis (momentum, valor, tamanho, risco, liquidez, entre outras).\par\medskip
-  \destaque{g*}\; função única, compartilhada por todos os ativos e períodos --- estimada por machine learning, sem assumir de antemão que é linear.
-\end{column}
-\begin{column}{0.49\textwidth}
-  \begin{block}{Metodologia do Artigo}
-    Gu, Kelly e Xiu comparam alguns métodos de machine learning como \textbf{regressão linear regularizada, árvores, redes neurais e modelos lineares generalizados} com o \textbf{objetivo de prever o retorno mensal de cerca de 30 mil ações americanas, entre 1957 e 2016}, usando um único painel com as 94 características. Todos seguem o mesmo protocolo de treino, validação e teste, o que torna a comparação justa entre eles.
-  \end{block}
-  \begin{block}{Conclusões}
-    \textbf{Métodos não-lineares, sobretudo redes neurais, superam consistentemente a regressão linear, mesmo com R$^2$ mensal pequeno.}
-  \end{block}
-\end{column}
-\end{columns}
+\begin{frame}{Artigo original e adaptações}
+\centering
+\formula{$E[r_{i,t+1}\mid z_{i,t}] = g^*(z_{i,t})$}
+{\scriptsize Uma função única para todos os ativos e períodos: $z_{i,t}$ são as características do ativo em $t$ e $r_{i,t+1}$, o retorno em excesso.\par}
+\vspace{8pt}\footnotesize\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}p{0.16\textwidth}p{0.37\textwidth}p{0.39\textwidth}@{}}
+  \linhacab & \celcab{GU, KELLY E XIU (2020)} & \celcab{ESTE TRABALHO}\\
+  \destaque{Mercado} & EUA, cerca de 30 mil ações & B3, cerca de 120 ações líquidas\\
+  \destaque{Período} & 1957--2016 & jun/2020 -- nov/2026\\
+  \destaque{Features} & 94 características, incluindo fundamentos & 16, de preço, volume e dólar\\
+  \destaque{Modelos} & Lineares regularizados, GLM, árvores e redes neurais & Linear, MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM\\
+  \destaque{Horizonte} & Mensal & Mensal e diário\\
+  \bottomrule
+\end{tabular}\par
+\vspace{8pt}
+\begin{block}{Conclusão do artigo, a testar no Brasil}
+  \scriptsize Métodos não lineares, sobretudo redes neurais, superam a regressão linear, mesmo com R$^2$ mensal pequeno.
+\end{block}
 \note{\tiny\input{notas/02}}
-\end{frame}
-
-\begin{frame}{Adaptações}
-\begin{columns}[T]
-\begin{column}{0.49\textwidth}
-  \formula{Mercado de ações brasileiro B3.}
-  \vspace{4pt}\scriptsize
-  \bolinha{1}\; \destaque{Universo}\par
-  \textbf{A B3 tem dezenas de ativos líquidos, não milhares como o mercado americano.}\par
-  \realce{Filtro de líquidez e presença em pregões.}\par\medskip
-  \bolinha{2}\; \destaque{Features}\par
-  Este trabalho usa 16 features para previsão do prêmio de risco.\par
-  \realce{15 são de preço e volume (momentum, reversão, risco, liquidez, setor) e 1 é o retorno do dólar. Características fundamentalistas ficaram fora.}\par\medskip
-  \bolinha{3}\; \destaque{Modelos}\par
-  Testa regressão linear (baseline), MLP, SVR, árvore e floresta suaves, LSTM e BiLSTM --- todos em PyTorch.
-\end{column}
-\begin{column}{0.49\textwidth}
-  \begin{block}{Metodologia Utilizada}
-    Assim como no artigo esse trabalho também estima uma única função $g^*(\cdot)$, com machine learning, para prever o prêmio de risco a partir de características do ativo. Muda a escala, pois a B3 possui menos ativos e o conjunto de features é menor.
-  \end{block}
-  \begin{block}{Comparação entre modelos}
-    Os modelos são comparados no mesmo painel e no mesmo período de teste. \textbf{É uma boa forma de saber se um modelo mais complexo realmente generaliza melhor do que a regressão linear.}
-  \end{block}
-\end{column}
-\end{columns}
 \end{frame}
 
 \begin{frame}{Fluxo completo do trabalho}
