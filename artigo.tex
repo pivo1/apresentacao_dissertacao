@@ -20,6 +20,13 @@
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
+% O Overleaf usa o mesmo nome de saída (output) para main.tex e artigo.tex; o output.aux dos slides
+% (Beamer + TikZ) traz \pgfsyspdfmark, que o artigo não carrega. Sem isto, trocar de documento dá
+% "Undefined control sequence" em output.aux. Limpar o cache também resolve.
+\makeatletter
+\providecommand{\pgfsyspdfmark}[3]{}
+\makeatother
+
 \setlength{\parindent}{1.25em}
 \renewcommand{\arraystretch}{1.15}
 
