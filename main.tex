@@ -376,7 +376,7 @@
 \begin{frame}{Treino e validação por época}
 \centering
 \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{img/curvas_epocas.png}\par
-\smallskip\legenda{Primeiro passo da janela expansiva, semente 42. Mensal: treino até jul/2025, validação de ago/2025 a mar/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE dividido pelo de prever a média do treino, em cada conjunto (1 = não melhor que essa média); eixos ampliados. A linha pontilhada marca a melhor época na validação, que define o número de épocas. A validação melhora pouco e depois sobe: sobreajuste. MLP e SVR não aparecem.}
+\smallskip\legenda{Primeiro passo da janela expansiva, semente 42. Mensal: treino até jul/2025, validação de ago/2025 a mar/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE dividido pelo de prever a média do treino, em cada conjunto (1 = não melhor que essa média); eixos ampliados. Época 0: rede ainda sem treinar. O treino para 10 épocas depois da melhor na validação (parada antecipada; limite de 200 épocas, 100 nas recorrentes), por isso o eixo termina ali. A linha pontilhada marca a melhor época na validação, que define o número de épocas. A validação melhora pouco e depois sobe: sobreajuste. MLP e SVR não aparecem.}
 \end{frame}
 
 \begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
@@ -492,6 +492,42 @@ A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só
 \end{tabular}\par
 \smallskip
 \legenda{Observações de teste por setor. $^\ast$Modelos (de 7) em que o setorial tem EQM menor que o geral. Setor do cadastro atual do Yahoo, aplicado a todo o histórico. Setores pequenos têm resultado instável.}
+\end{frame}
+
+\begin{frame}{Próximos passos}
+\scriptsize
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+  \begin{block}{Dados e características}
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item A pandemia está no meio do período de treino e distorce o que o modelo aprende como normal.
+      \item ACF do retorno e do prêmio (retorno $-$ CDI) e remoção da sazonalidade de 12 meses.
+      \item Checar a correlação das características com o retorno.
+      \item Decompor a série com o \textit{statsmodels} e treinar a LSTM só no resíduo.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Treino}
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item Reduzir o mini-batch de 200 para cerca de 50.
+      \item Variar o tamanho do contexto da LSTM.
+      \item Conferir o otimizador de cada modelo.
+    \end{itemize}
+  \end{block}
+\end{column}
+\begin{column}{0.49\textwidth}
+  \begin{block}{Estrutura do modelo}
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item Setores: treinar um modelo por setor e agregar com pesos do PIB, em vez de treinar o geral e testar nos setores.
+      \item Começar pelo horizonte diário no Brasil, em vez do mensal.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Incerteza (depois da disciplina)}
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item Composição adaptativa de modelos com Black--Litterman.
+    \end{itemize}
+  \end{block}
+\end{column}
+\end{columns}
 \end{frame}
 
 \begin{frame}[plain]

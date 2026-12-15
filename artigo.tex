@@ -252,7 +252,7 @@ A Figura~\ref{fig:curvas} mostra a perda de treino e de validação por época d
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{img/curvas_epocas.png}
-\caption{Perda de treino e de validação por época no primeiro passo da janela expansiva (semente 42). Mensal: treino até julho de 2025 e validação de agosto de 2025 a março de 2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE dividido pelo MSE de prever a média do treino, em cada conjunto (1 = não melhor que essa média; eixos verticais ampliados). A linha pontilhada marca a melhor época na validação.}
+\caption{Perda de treino e de validação por época no primeiro passo da janela expansiva (semente 42). Mensal: treino até julho de 2025 e validação de agosto de 2025 a março de 2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE dividido pelo MSE de prever a média do treino, em cada conjunto (1 = não melhor que essa média; eixos verticais ampliados). A época 0 é a rede ainda sem treinar. O eixo horizontal vai até a última época rodada: o treino para 10 épocas depois da melhor na validação (parada antecipada), e o limite de 200 épocas (100 nas redes recorrentes) não é atingido. A linha pontilhada marca a melhor época na validação.}
 \label{fig:curvas}
 \end{figure}
 
@@ -463,12 +463,27 @@ Para verificar se as diferenças vão além do acaso, comparou-se, em cada data 
   \item \emph{Escolha dos hiperparâmetros.} Árvore, floresta, LSTM e BiLSTM usam hiperparâmetros fixos, sem calibração; MLP e SVR são calibrados, e no diário os hiperparâmetros ficam fixos durante o teste. A floresta suave não é a \textit{Random Forest} clássica, e o SVR é uma aproximação do exato.
 \end{itemize}
 
+\section{Próximos passos}
+\label{sec:proximos}
+
+Os próximos passos decorrem das limitações da Seção~\ref{sec:discussao}.
+
+\paragraph{Dados e características.} A pandemia de 2020 está no meio do período de treino e pode distorcer o que os modelos aprendem como comportamento normal; vale testar o efeito de excluí-la ou de controlá-la. Quanto à sazonalidade, planeja-se calcular a ACF do retorno e do prêmio (retorno menos CDI), remover a sazonalidade de 12 meses e checar a correlação de cada característica com o retorno. Planeja-se também decompor a série com o pacote \textit{statsmodels} e treinar a LSTM apenas no resíduo. Ampliar a amostra e incluir características fundamentalistas continua sendo um passo natural.
+
+\paragraph{Treino.} Reduzir o \textit{mini-batch} de 200 para cerca de 50, variar o tamanho do contexto (janela) da LSTM e conferir o otimizador de cada modelo. Também é preciso calibrar os hiperparâmetros de árvore, floresta, LSTM e BiLSTM, hoje fixos, e medir a variação entre sementes.
+
+\paragraph{Estrutura do modelo.} Em vez de treinar o modelo geral e avaliá-lo nos setores, treinar um modelo por setor e agregar as previsões com pesos do PIB. Como o horizonte diário é o de maior interesse para o mercado brasileiro, convém partir dele, e não do mensal.
+
+\paragraph{Incerteza e composição de modelos.} Combinar modelos de forma adaptativa e tratar a incerteza das previsões, com o modelo de Black--Litterman. Esses itens ficam para depois desta etapa.
+
+\paragraph{Avaliação.} Incluir modelos lineares regularizados (Ridge, Lasso e \textit{Elastic Net}) e de \textit{boosting}; avaliar a carteira comprada e vendida contra fatores de risco do mercado brasileiro; incluir custos de transação; analisar a importância das características; e testar a significância das diferenças entre modelos.
+
 \section{Conclusão}
 \label{sec:conclusao}
 
 Este trabalho comparou sete modelos de previsão do retorno em excesso das ações líquidas da B3, em janela expansiva mensal e diária, com 16 características de preço, volume e câmbio. Na amostra de teste, nenhum modelo supera a previsão zero em $\Roos$ no horizonte mensal; no diário, o melhor $\Roos$ é $+0{,}0001$. O \textit{rank} IC é próximo de zero, e as carteiras dos 10\% de maior retorno previsto ficam abaixo do CDI em todos os modelos. Estimar um modelo por setor, em vez de um modelo geral, também não trouxe ganho consistente: o setorial erra menos em 4 dos 7 modelos no mensal e em 2 no diário, sem diferença significativa na maioria dos casos (Seção~\ref{sec:setorial}). A conclusão, portanto, não é a de que métodos não lineares sejam inúteis na B3, e sim a de que, com este universo, esta janela de dados e este conjunto de características, eles não mostraram vantagem sobre uma previsão trivial, e o teste disponível é curto e dominado por um evento extremo.
 
-Os próximos passos naturais são: ampliar a amostra e o conjunto de características, incluindo fundamentos; medir a variação entre sementes e testar a significância das diferenças; incluir modelos lineares regularizados (Ridge, Lasso e \textit{Elastic Net}), que costumam ser mais estáveis em amostras pequenas, e modelos de \textit{boosting}; avaliar a carteira comprada e vendida contra fatores de risco do mercado brasileiro; incluir custos de transação e analisar a importância das características.
+Os próximos passos estão na Seção~\ref{sec:proximos}.
 
 \bibliographystyle{plainnat}
 \bibliography{referencias}
