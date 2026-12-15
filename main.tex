@@ -407,35 +407,24 @@
 \smallskip\legenda{Semente 42; perda MSE (SVR: $\varepsilon$-insensível). Árvore, floresta, LSTM e BiLSTM: \textit{weight decay} $10^{-4}$. Calibração (50 tentativas no mensal, 20 no diário) e número de épocas: refeitos a cada mês; no diário, fixos durante o teste.}
 \end{frame}
 
-\begin{frame}{Janela expansiva mensal: o modelo é alimentado com os dados novos}
+\begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
 \scriptsize
-A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é conhecido; (2) os 8 meses mais recentes servem de validação; (3) com os hiperparâmetros ou o número de épocas escolhidos, reestima os pesos com treino $+$ validação; (4) prevê só o mês seguinte e avança.\par
+A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só o que já é conhecido}, reestima os pesos, prevê o período seguinte e avança.\par
 \medskip
-\centering\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{llll}
-  \linhacab \celcab{PREVISÃO} & \celcab{TREINO} & \celcab{VALIDAÇÃO} & \celcab{PESOS FINAIS}\\
-  1ª: mai/2026 & jul/2020 -- ago/2025 & set/2025 -- abr/2026 & até abr/2026\\
-  \dots & & & \\
-  7ª e última: nov/2026 & jul/2020 -- fev/2026 & mar/2026 -- out/2026 & até out/2026\\
+\centering\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}p{0.22\textwidth}p{0.35\textwidth}p{0.35\textwidth}@{}}
+  \linhacab & \celcab{MENSAL} & \celcab{DIÁRIO}\\
+  Alvo & Retorno do mês seguinte $-$ CDI & Retorno do pregão seguinte $-$ CDI\\
+  16 features & Calculadas por mês & Janelas móveis (1 mês $=$ 21 pregões)\\
+  Janela da LSTM/BiLSTM & 6 meses & 20 pregões\\
+  Teste & 7 meses (mai--nov/2026) & 165 pregões (abr--nov/2026)\\
+  Reestimação dos pesos & A cada mês & A cada pregão\\
+  Hiperparâmetros e épocas & Escolhidos de novo a cada mês, nos 8 meses mais recentes & Fixos, escolhidos na validação anterior ao teste\\
   \bottomrule
 \end{tabular}\par
-\legenda{Datas pelo mês do retorno previsto. Para prever $t{+}1$, as entradas vão até o fechamento de $t$.}
-\vspace{4pt}
-\begin{block}{O que é refeito em cada mês}
-  \scriptsize \textbf{MLP e SVR:} nova busca de 50 tentativas no Optuna. \textbf{Árvore, floresta, LSTM e BiLSTM:} novo número de épocas. \textbf{Regressão linear:} apenas os coeficientes. Os pesos de todos são reestimados.
-\end{block}
-\end{frame}
-
-\begin{frame}{Janela expansiva diária}
-\footnotesize
-\bolinha{1}\; \destaque{Alvo}\par
-Retorno do pregão seguinte menos o CDI.\par\medskip
-\bolinha{2}\; \destaque{Entradas}\par
-As mesmas 16 features, calculadas em janelas móveis (1 mês $=$ 21 pregões). A LSTM e a BiLSTM leem os últimos 20 pregões.\par\medskip
-\bolinha{3}\; \destaque{A cada pregão do teste (165)}\par
-Os pesos são reestimados com todas as observações anteriores, desde jul/2020, e o modelo prevê só o pregão seguinte.\par\medskip
-\begin{block}{Diferença para o mensal}
-  \scriptsize Os hiperparâmetros do MLP e do SVR e o número de épocas são escolhidos \textbf{uma vez}, na validação anterior ao teste, e ficam fixos. Refazer a busca a cada pregão seria caro demais.
+\vspace{6pt}
+\begin{block}{Regra contra vazamento de informação}
+  \scriptsize Para prever $t{+}1$, as entradas vão só até o fechamento de $t$, e o treino só usa retornos já observados. No diário, refazer a busca de hiperparâmetros a cada pregão seria caro demais.
 \end{block}
 \end{frame}
 
