@@ -468,26 +468,26 @@ Os pesos são reestimados com todas as observações anteriores, desde jul/2020,
 \begin{frame}{Real $\times$ estimado --- todos os modelos}
 \centering
 \includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{img/real_estimado_todos.png}\par
-\legenda{Teste com janela expansiva. Cada ponto é a média entre os ativos em uma data $t$ (mês ou pregão); o retorno é o do período seguinte.}
+\legenda{Teste com janela expansiva. Cada ponto é a média entre os ativos em uma data $t$ (mês ou pregão); o retorno é o do período seguinte. A linha pontilhada marca o período que contém 26/10, pós-eleições.}
 \end{frame}
 
-\begin{frame}{Carteira simulada mensal --- estimado $\times$ o que aconteceu}
+\begin{frame}{Carteira mensal --- nenhum modelo ganhou do CDI}
 \centering
 \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{img/carteira_mensal.png}
 \legenda{R\$ 100.000 no início do teste. A cada mês, compra em pesos iguais os 10\% de ações com maior retorno previsto pelo modelo reestimado naquele mês. Estimado: previstos $+$ CDI; o que aconteceu: realizados $+$ CDI. Sem custos nem impostos.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Todos os modelos prometiam ganhar do CDI e nenhum ganhou.} Estimado entre R\$ 110 mil e R\$ 125 mil; realizado entre R\$ 76 mil (BiLSTM) e R\$ 103 mil (MLP), contra R\$ 108 mil no CDI e R\$ 95 mil no mercado. São só 7 meses.
+  \scriptsize \textbf{Todos prometiam ganhar do CDI (R\$ 108 mil) e nenhum ganhou:} terminaram entre R\$ 76 mil e R\$ 103 mil. \textbf{Outubro, com o pregão pós-eleições, pesou muito:} o mercado caiu 17\% no mês e as carteiras, de 4\% a 30\%.
 \end{block}
 \end{frame}
 
-\begin{frame}{Carteira simulada diária --- estimado $\times$ o que aconteceu}
+\begin{frame}{Carteira diária --- nenhum modelo ganhou do CDI}
 \centering
 \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{img/carteira_diario.png}
 \legenda{R\$ 100.000 no início do teste. A cada pregão, compra em pesos iguais os 10\% de ações com maior retorno previsto. Estimado: previstos $+$ CDI; o que aconteceu: realizados $+$ CDI. Sem custos nem impostos.}
 \vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Nenhum modelo ganhou do CDI (R\$ 109 mil).} Estimado entre R\$ 116 mil e R\$ 164 mil; realizado entre R\$ 61 mil (linear) e R\$ 93 mil (SVR). Grande parte da perda vem de um único pregão no fim de outubro, e trocar a carteira todo dia teria custos que não estão na conta.
+  \scriptsize \textbf{Nenhum terminou acima do CDI (R\$ 109 mil):} ficaram entre R\$ 61 mil e R\$ 93 mil. \textbf{O dia após as eleições (26/10) foi muito ruim:} em um só pregão as carteiras caíram de 29\% a 50\% (mercado: 22\%). Na véspera, 6 das 7 estavam acima do CDI. Sem custos de transação.
 \end{block}
 \end{frame}
 
@@ -1028,85 +1028,85 @@ Os pesos são reestimados com todas as observações anteriores, desde jul/2020,
 \begin{frame}{Real $\times$ estimado --- Regressão linear, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_linear_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- Regressão linear, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_linear_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- MLP, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_mlp_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- MLP, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_mlp_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- SVR, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_svr_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- SVR, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_svr_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- Árvore suave, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_arvore_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- Árvore suave, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_arvore_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- Floresta suave, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_floresta_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- Floresta suave, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_floresta_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- LSTM, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_lstm_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- LSTM, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_lstm_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- BiLSTM, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_bilstm_mensal.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$. Linha pontilhada: retorno de outubro, que inclui 26/10.}
 \end{frame}
 
 \begin{frame}{Real $\times$ estimado --- BiLSTM, diário}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_bilstm_diario.png}
-\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$. Linha pontilhada: retorno de 26/10 (entradas de 23/10).}
 \end{frame}
 
 \end{document}
