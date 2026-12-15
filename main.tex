@@ -55,10 +55,11 @@
   \end{minipage}}
 \newcommand{\tk}[1]{\texttt{\bfseries\color{dexpiBlue}#1}}
 
-\newcommand{\feat}[3]{\variavel{\bfseries\color{dexpiBlue}#1} & {\bfseries #2}\newline #3\\}
+\newcommand{\feat}[2]{\variavel{\bfseries\color{dexpiBlue}#1} & #2\\}
+\newcommand{\grupo}[1]{\multicolumn{2}{@{}l}{\destaque{#1}}\\}
 \newenvironment{features}{%
-  \scriptsize\renewcommand{\arraystretch}{1.35}%
-  \begin{tabular}{@{}p{0.18\textwidth}p{0.78\textwidth}@{}}\toprule}{\bottomrule\end{tabular}\par}
+  \scriptsize\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{2pt}%
+  \begin{tabular}{@{}p{0.34\linewidth}p{0.63\linewidth}@{}}\toprule}{\bottomrule\end{tabular}\par}
 
 \newcommand{\refer}[1]{\hangindent=1.2em\hangafter=1 #1\par\medskip}
 
@@ -311,49 +312,42 @@
 \end{columns}
 \end{frame}
 
-\begin{frame}{Etapa 2 --- Momentum e reversão}
-{\footnotesize Cinco features derivadas do mesmo retorno mensal simples de cada ativo --- todas conhecidas até o fim do mês $t$, usadas para prever o prêmio de risco do mês $t{+}1$.\par}
-\medskip
+\begin{frame}{Etapa 2 --- as 16 features}
+{\scriptsize Calculadas só com informação até o fim do mês $t$, para prever o prêmio de risco do mês $t{+}1$.\par}
+\smallskip
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
 \begin{features}
-\feat{reversao\_1m}{Reversão de curto prazo}{Retorno do próprio mês. Ativos que subiram muito tendem a ceder no mês seguinte.}\midrule
-\feat{momentum\_3m}{Momentum 3 meses}{Retorno acumulado de $t{-}2$ a $t{-}1$ (pula o mês mais recente --- convenção padrão da literatura de momentum).}\midrule
-\feat{momentum\_6m}{Momentum 6 meses}{Retorno acumulado de $t{-}5$ a $t{-}1$.}\midrule
-\feat{momentum\_12m}{Momentum 12 meses}{Retorno acumulado de $t{-}11$ a $t{-}1$.}\midrule
-\feat{chmom}{Variação do momentum}{momentum\_6m atual menos momentum\_6m de 6 meses atrás --- mede se o momentum está acelerando ou perdendo força.}
+\grupo{Momentum e reversão}
+\feat{reversao\_1m}{Retorno do próprio mês (reversão de curto prazo).}
+\feat{momentum\_3m}{Retorno acumulado de $t{-}2$ a $t{-}1$.}
+\feat{momentum\_6m}{Retorno acumulado de $t{-}5$ a $t{-}1$.}
+\feat{momentum\_12m}{Retorno acumulado de $t{-}11$ a $t{-}1$.}
+\feat{chmom}{momentum\_6m atual menos o de 6 meses antes.}\midrule
+\grupo{Risco}
+\feat{maxret}{Maior retorno diário do mês (efeito ``loteria'').}
+\feat{retvol}{Desvio-padrão dos retornos diários do mês.}
+\feat{beta}{Sensibilidade ao mercado, em 126 pregões.}
+\feat{idiovol}{Desvio-padrão dos resíduos da regressão do beta.}
+\feat{amplitude}{Média diária de (máx. $-$ mín.) / fechamento.}
 \end{features}
-\note{\scriptsize\input{notas/08}}
-\end{frame}
-
-\begin{frame}{Etapa 2 --- Risco e volume}
-{\footnotesize Preditores baseados em preço e volume --- sem depender de dado contábil.\par}
-\medskip
+\end{column}
+\begin{column}{0.49\textwidth}
 \begin{features}
-\feat{maxret}{Retorno máximo diário}{Maior retorno diário observado dentro do mês --- captura exposição a eventos extremos de alta (efeito ``loteria'').}\midrule
-\feat{retvol}{Volatilidade realizada}{Desvio-padrão dos retornos diários dentro do mês.}\midrule
-\feat{dolvol}{Volume financeiro (log)}{Log do volume médio diário em R\$ no mês --- mesma métrica do filtro de liquidez, reaproveitada como preditor.}
-\end{features}
-\end{frame}
-
-\begin{frame}{Etapa 2 --- Risco}
-{\footnotesize ``Mercado'' é a média simples dos retornos das ações elegíveis no mês anterior.\par}
-\medskip
-\begin{features}
-\feat{beta}{Sensibilidade ao mercado}{Inclinação da regressão do retorno diário da ação no do mercado, nos últimos 126 pregões.}\midrule
-\feat{idiovol}{Volatilidade idiossincrática}{Desvio-padrão dos resíduos dessa regressão: o risco que não vem do mercado.}\midrule
-\feat{amplitude}{Amplitude diária}{Média de (máxima $-$ mínima) / fechamento nos pregões do mês.}\midrule
-\feat{std\_dolvol}{Variação do volume}{Desvio-padrão do log do volume financeiro diário no mês.}
-\end{features}
-\end{frame}
-
-\begin{frame}{Etapa 2 --- Liquidez, setor e câmbio}
-\begin{features}
-\feat{amihud}{Iliquidez de Amihud}{Log da média de $|$retorno$|$ / volume em R\$ nos pregões do mês: quanto o preço se move por real negociado.}\midrule
-\feat{zerotrade}{Dias sem negócio}{Fração dos pregões do mês em que a ação não negociou.}\midrule
-\feat{indmom}{Momentum do setor}{Média do momentum\_12m das \emph{outras} ações elegíveis do mesmo setor.}\midrule
-\feat{retorno\_dolar}{Retorno do dólar}{Variação da PTAX de venda no mês. É o mesmo valor para todas as ações.}
+\grupo{Volume e liquidez}
+\feat{dolvol}{Log do volume médio diário em R\$.}
+\feat{std\_dolvol}{Desvio-padrão do log do volume diário.}
+\feat{amihud}{Log da média de $|$retorno$|$ / volume em R\$.}
+\feat{zerotrade}{Fração dos pregões sem negócio.}\midrule
+\grupo{Setor e câmbio}
+\feat{indmom}{Média do momentum\_12m das outras ações do setor.}
+\feat{retorno\_dolar}{Variação da PTAX de venda no mês (igual para todas).}
 \end{features}
 \smallskip
-\legenda{Todas usam só informação até o fim do mês $t$. O setor é o cadastro atual do Yahoo.}
+\legenda{``Mercado'' é a média simples das ações elegíveis no mês anterior. O setor é o cadastro atual do Yahoo.}
+\end{column}
+\end{columns}
+\note{\scriptsize\input{notas/08}}
 \end{frame}
 
 \begin{frame}{Etapa 3 --- prêmio de risco sobre o CDI}
@@ -434,10 +428,10 @@ A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é co
 \end{block}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- exemplo: MLP}
+\begin{frame}{Real $\times$ estimado --- todos os modelos}
 \centering
-\includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{img/aval_mlp_mensal.png}
-\legenda{Janela expansiva, teste. Esquerda: média entre os ativos em cada mês $t$ (o retorno previsto é o do mês seguinte). Direita: cada ativo e mês; a reta preta de 45$^\circ$ é a previsão perfeita. Os demais modelos estão no apêndice.}
+\includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{img/real_estimado_todos.png}\par
+\legenda{Teste com janela expansiva. Cada ponto é a média entre os ativos em uma data $t$ (mês ou pregão); o retorno é o do período seguinte.}
 \end{frame}
 
 \begin{frame}{Carteira simulada --- estimado $\times$ o que aconteceu}
