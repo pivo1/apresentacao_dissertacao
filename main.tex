@@ -249,6 +249,16 @@
 \end{columns}
 \end{frame}
 
+\begin{frame}{EDA --- distribuição do retorno em excesso}
+\centering
+\includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{img/histograma_alvo.png}\par
+\legenda{Todas as observações usadas na modelagem (ativos elegíveis): 8.767 ativo-mês (jun/2020 a out/2026) e 181.079 ativo-dia. Retorno em excesso $=$ retorno simples $-$ CDI do período seguinte. A curva é a normal com a mesma média e o mesmo desvio-padrão. Os eixos cortam as caudas (0{,}4\% e 0{,}3\% das observações ficam fora).}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{A normalidade é rejeitada nos dois horizontes} (Jarque--Bera, $p<0{,}001$): o pico é mais alto e as caudas são mais pesadas que as da normal (curtose 43 no mensal e 105 no diário; normal $=3$), e há assimetria positiva. Com tantas observações, qualquer teste rejeitaria; o que importa é o tamanho do desvio. Mínimo e máximo: $-97\%$ e $+291\%$ no mensal.
+\end{block}
+\end{frame}
+
 \section{Modelos de Previsão}
 
 \begin{frame}{A estrutura do painel e por que um modelo geral}
