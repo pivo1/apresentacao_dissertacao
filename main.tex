@@ -452,80 +452,155 @@ A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só
 \end{block}
 \end{frame}
 
-\begin{frame}{Modelo geral $\times$ modelos setoriais --- teste}
-\centering\scriptsize\renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{4pt}
-\begin{tabular}{l|rrc|rrc}
-  \linhacab & \multicolumn{3}{c|}{\celcab{MENSAL}} & \multicolumn{3}{c}{\celcab{DIÁRIO}}\\
-  \linhacab \celcab{MODELO} & \celcab{geral} & \celcab{setorial} & \celcab{setores$^\ast$} & \celcab{geral} & \celcab{setorial} & \celcab{setores$^\ast$}\\
-  Regressão linear & $-0{,}102$ & $-0{,}061$ & 6 & $-0{,}0038$ & $-0{,}0063$ & 3\\
-  MLP & $-0{,}024$ & $-0{,}120$ & 2 & $-0{,}0010$ & $-0{,}0035$ & 4\\
-  SVR & $-0{,}069$ & $-0{,}048$ & 7 & $-0{,}0062$ & $0{,}0023$ & 10\\
-  Árvore suave & $-0{,}041$ & $-0{,}011$ & 6 & $-0{,}0007$ & $-0{,}0010$ & 4\\
-  Floresta suave & $-0{,}008$ & $-0{,}016$ & 5 & $0{,}0001$ & $-0{,}0009$ & 3\\
-  LSTM & $-0{,}017$ & $-0{,}033$ & 5 & $-0{,}0026$ & $-0{,}0026$ & 7\\
-  BiLSTM & $-0{,}096$ & $-0{,}077$ & 6 & $-0{,}0003$ & $-0{,}0045$ & 2\\
+\begin{frame}{Resultados por setor --- teste, mensal: linear, MLP e SVR}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 98 & \valpos{$-0{,}018$} & $-0{,}097$ & \valpos{$-0{,}069$} & $-0{,}340$ & \valpos{$0{,}023$} & $-0{,}021$\\
+  Communication Services & 24 & \valpos{$0{,}052$} & $-0{,}166$ & \valpos{$0{,}002$} & $-0{,}510$ & $-0{,}004$ & \valpos{$0{,}030$}\\
+  Consumer Cyclical & 124 & \valpos{$-0{,}100$} & $-0{,}231$ & \valpos{$-0{,}017$} & $-0{,}084$ & $-0{,}078$ & \valpos{$-0{,}033$}\\
+  Consumer Defensive & 77 & $-0{,}119$ & \valpos{$0{,}290$} & \valpos{$-0{,}035$} & $-0{,}041$ & $-0{,}113$ & \valpos{$-0{,}052$}\\
+  Energy & 49 & $-0{,}086$ & \valpos{$-0{,}017$} & \valpos{$0{,}021$} & $-0{,}245$ & $-0{,}068$ & \valpos{$-0{,}031$}\\
+  Financial Services & 105 & \valpos{$-0{,}095$} & $-0{,}154$ & \valpos{$0{,}027$} & $-0{,}031$ & $-0{,}054$ & \valpos{$-0{,}037$}\\
+  Healthcare & 52 & $-0{,}121$ & \valpos{$-0{,}103$} & $-0{,}218$ & \valpos{$-0{,}197$} & $-0{,}083$ & \valpos{$-0{,}022$}\\
+  Industrials & 127 & $-0{,}170$ & \valpos{$-0{,}084$} & $0{,}012$ & \valpos{$0{,}034$} & \valpos{$-0{,}118$} & $-0{,}118$\\
+  Real Estate & 76 & $-0{,}142$ & \valpos{$0{,}036$} & \valpos{$-0{,}026$} & $-0{,}362$ & \valpos{$-0{,}090$} & $-0{,}126$\\
+  Technology & 14 & \valpos{$-0{,}184$} & $-0{,}380$ & \valpos{$-0{,}101$} & $-0{,}835$ & \valpos{$-0{,}188$} & $-0{,}222$\\
+  Utilities & 85 & $-0{,}103$ & \valpos{$0{,}276$} & \valpos{$-0{,}036$} & $-0{,}219$ & $-0{,}069$ & \valpos{$-0{,}034$}\\
+  \midrule
+  Todos os setores & 831 & $-0{,}108$ & \valpos{$-0{,}067$} & \valpos{$-0{,}030$} & $-0{,}126$ & $-0{,}075$ & \valpos{$-0{,}054$}\\
+  \bottomrule
 \end{tabular}\par
-\smallskip
-\legenda{R$^2_{\mathrm{zero}}$ no teste, janela expansiva, mesmas linhas nos dois lados. $^\ast$Setores (de 11) em que o setorial tem EQM menor que o geral. Uma semente.}
-\vspace{3pt}
+\legenda{R$^2$ de cada setor no teste, mensal (7 meses), janela expansiva. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: observações do setor no teste. Uma semente.}
+\vspace{2pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Sem ganho consistente do setorial:} no mensal vence em 4 de 7 modelos e no diário em 2 (SVR, e LSTM empata); por setor, em 48\% e 43\% das combinações. O único R$^2_{\mathrm{zero}}$ positivo é o do SVR setorial diário ($+0{,}0023$). Das 14 diferenças testadas, só o MLP mensal passa de $|t|=2$ (a favor do geral, 7 datas).
+  \scriptsize \textbf{Setores (de 11) em que o setorial vence o geral:} Regressão linear 6, MLP 2, SVR 7.
 \end{block}
 \end{frame}
 
-\begin{frame}{Geral $\times$ setorial --- por setor}
-\centering\scriptsize\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{l|rc|rc}
-  \linhacab & \multicolumn{2}{c|}{\celcab{MENSAL}} & \multicolumn{2}{c}{\celcab{DIÁRIO}}\\
-  \linhacab \celcab{SETOR} & \celcab{obs.} & \celcab{modelos$^\ast$} & \celcab{obs.} & \celcab{modelos$^\ast$}\\
-  Basic Materials & 98 & 0 & 2309 & 1\\
-  Communication Services & 24 & 1 & 554 & 1\\
-  Consumer Cyclical & 124 & 4 & 2889 & 5\\
-  Consumer Defensive & 77 & 5 & 1760 & 3\\
-  Energy & 49 & 2 & 1143 & 6\\
-  Financial Services & 105 & 1 & 2453 & 2\\
-  Healthcare & 52 & 5 & 1236 & 4\\
-  Industrials & 127 & 6 & 2969 & 2\\
-  Real Estate & 76 & 4 & 1780 & 1\\
-  Technology & 14 & 4 & 326 & 4\\
-  Utilities & 85 & 5 & 1959 & 4\\
+\begin{frame}{Resultados por setor --- teste, mensal: árvore, floresta, LSTM e BiLSTM}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE}} & \multicolumn{2}{c}{\celcab{FLORESTA}} & \multicolumn{2}{c}{\celcab{LSTM}} & \multicolumn{2}{c}{\celcab{BILSTM}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 98 & \valpos{$-0{,}023$} & $-0{,}052$ & \valpos{$-0{,}022$} & $-0{,}050$ & \valpos{$-0{,}003$} & $-0{,}029$ & \valpos{$0{,}016$} & $-0{,}110$\\
+  Communication Services & 24 & \valpos{$0{,}020$} & $-0{,}035$ & \valpos{$-0{,}027$} & $-0{,}034$ & \valpos{$0{,}052$} & $-0{,}172$ & \valpos{$0{,}073$} & $-0{,}105$\\
+  Consumer Cyclical & 124 & $-0{,}057$ & \valpos{$-0{,}013$} & $-0{,}017$ & \valpos{$-0{,}006$} & \valpos{$-0{,}017$} & $-0{,}067$ & $-0{,}128$ & \valpos{$-0{,}124$}\\
+  Consumer Defensive & 77 & $-0{,}075$ & \valpos{$0{,}048$} & $-0{,}036$ & \valpos{$-0{,}025$} & \valpos{$-0{,}002$} & $-0{,}031$ & $-0{,}165$ & \valpos{$-0{,}072$}\\
+  Energy & 49 & \valpos{$-0{,}034$} & $-0{,}035$ & \valpos{$0{,}020$} & $-0{,}033$ & \valpos{$-0{,}032$} & $-0{,}046$ & \valpos{$-0{,}023$} & $-0{,}167$\\
+  Financial Services & 105 & \valpos{$-0{,}036$} & $-0{,}103$ & \valpos{$-0{,}000$} & $-0{,}104$ & \valpos{$-0{,}005$} & $-0{,}050$ & \valpos{$-0{,}024$} & $-0{,}062$\\
+  Healthcare & 52 & \valpos{$-0{,}018$} & $-0{,}027$ & \valpos{$-0{,}027$} & $-0{,}039$ & $-0{,}071$ & \valpos{$-0{,}048$} & $-0{,}149$ & \valpos{$-0{,}042$}\\
+  Industrials & 127 & $-0{,}067$ & \valpos{$0{,}006$} & $-0{,}009$ & \valpos{$0{,}002$} & $-0{,}030$ & \valpos{$-0{,}023$} & $-0{,}131$ & \valpos{$-0{,}041$}\\
+  Real Estate & 76 & $-0{,}074$ & \valpos{$-0{,}056$} & \valpos{$-0{,}037$} & $-0{,}041$ & $-0{,}048$ & \valpos{$-0{,}014$} & $-0{,}138$ & \valpos{$-0{,}074$}\\
+  Technology & 14 & $-0{,}100$ & \valpos{$-0{,}025$} & $-0{,}084$ & \valpos{$-0{,}022$} & $-0{,}084$ & \valpos{$0{,}033$} & $-0{,}201$ & \valpos{$-0{,}063$}\\
+  Utilities & 85 & $-0{,}044$ & \valpos{$-0{,}018$} & $-0{,}038$ & \valpos{$-0{,}006$} & $-0{,}058$ & \valpos{$-0{,}046$} & \valpos{$-0{,}094$} & $-0{,}158$\\
+  \midrule
+  Todos os setores & 831 & $-0{,}047$ & \valpos{$-0{,}016$} & \valpos{$-0{,}014$} & $-0{,}022$ & \valpos{$-0{,}022$} & $-0{,}038$ & $-0{,}101$ & \valpos{$-0{,}082$}\\
+  \bottomrule
 \end{tabular}\par
-\smallskip
-\legenda{Observações de teste por setor. $^\ast$Modelos (de 7) em que o setorial tem EQM menor que o geral. Setor do cadastro atual do Yahoo, aplicado a todo o histórico. Setores pequenos têm resultado instável.}
+\legenda{R$^2$ de cada setor no teste, mensal (7 meses), janela expansiva. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: observações do setor no teste (árvore e floresta); LSTM e BiLSTM têm 826 no total e 72 em Consumer Defensive, por causa da janela de 6 meses. Uma semente.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Setores (de 11) em que o setorial vence o geral:} árvore suave 6, floresta suave 5, LSTM 5, BiLSTM 6.
+\end{block}
+\end{frame}
+
+\begin{frame}{Resultados por setor --- teste, diário: linear, MLP e SVR}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{LINEAR}} & \multicolumn{2}{c}{\celcab{MLP}} & \multicolumn{2}{c}{\celcab{SVR}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 2309 & \valpos{$-0{,}003$} & $-0{,}007$ & \valpos{$0{,}000$} & $-0{,}004$ & $-0{,}007$ & \valpos{$-0{,}005$}\\
+  Communication Services & 554 & \valpos{$0{,}008$} & $0{,}006$ & \valpos{$0{,}004$} & $-0{,}002$ & \valpos{$0{,}002$} & $-0{,}019$\\
+  Consumer Cyclical & 2889 & \valpos{$-0{,}004$} & $-0{,}006$ & $-0{,}003$ & \valpos{$-0{,}001$} & $-0{,}003$ & \valpos{$0{,}000$}\\
+  Consumer Defensive & 1760 & \valpos{$-0{,}003$} & $-0{,}008$ & $-0{,}004$ & \valpos{$-0{,}003$} & $-0{,}002$ & \valpos{$0{,}003$}\\
+  Energy & 1143 & $-0{,}009$ & \valpos{$-0{,}009$} & $-0{,}007$ & \valpos{$-0{,}003$} & $-0{,}016$ & \valpos{$-0{,}009$}\\
+  Financial Services & 2453 & $-0{,}003$ & \valpos{$-0{,}001$} & \valpos{$0{,}002$} & $-0{,}003$ & $-0{,}003$ & \valpos{$0{,}000$}\\
+  Healthcare & 1236 & \valpos{$-0{,}003$} & $-0{,}006$ & \valpos{$0{,}002$} & $-0{,}000$ & $-0{,}016$ & \valpos{$0{,}002$}\\
+  Industrials & 2969 & \valpos{$-0{,}009$} & $-0{,}015$ & $-0{,}003$ & \valpos{$-0{,}002$} & $-0{,}009$ & \valpos{$0{,}011$}\\
+  Real Estate & 1780 & \valpos{$-0{,}001$} & $-0{,}002$ & \valpos{$0{,}001$} & $-0{,}004$ & $-0{,}008$ & \valpos{$-0{,}003$}\\
+  Technology & 326 & \valpos{$0{,}003$} & $-0{,}012$ & \valpos{$-0{,}005$} & $-0{,}110$ & $-0{,}010$ & \valpos{$-0{,}001$}\\
+  Utilities & 1959 & $-0{,}002$ & \valpos{$0{,}006$} & \valpos{$-0{,}000$} & $-0{,}004$ & $-0{,}000$ & \valpos{$0{,}007$}\\
+  \midrule
+  Todos os setores & 19378 & \valpos{$-0{,}004$} & $-0{,}007$ & \valpos{$-0{,}001$} & $-0{,}004$ & $-0{,}006$ & \valpos{$0{,}002$}\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor no teste, diário (165 pregões), janela expansiva. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: observações do setor no teste. Uma semente.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Setores (de 11) em que o setorial vence o geral:} Regressão linear 3, MLP 4, SVR 10.
+\end{block}
+\end{frame}
+
+\begin{frame}{Resultados por setor --- teste, diário: árvore, floresta, LSTM e BiLSTM}
+\centering\scriptsize\renewcommand{\arraystretch}{1.1}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrrrr}
+  \linhacab & & \multicolumn{2}{c}{\celcab{ÁRVORE}} & \multicolumn{2}{c}{\celcab{FLORESTA}} & \multicolumn{2}{c}{\celcab{LSTM}} & \multicolumn{2}{c}{\celcab{BILSTM}}\\
+  \linhacab \celcab{SETOR} & \celcab{N} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR} & \celcab{GERAL} & \celcab{SETOR}\\
+  Basic Materials & 2309 & \valpos{$-0{,}002$} & $-0{,}002$ & \valpos{$-0{,}001$} & $-0{,}002$ & \valpos{$-0{,}003$} & $-0{,}011$ & \valpos{$-0{,}001$} & $-0{,}007$\\
+  Communication Services & 554 & \valpos{$0{,}005$} & $0{,}003$ & \valpos{$0{,}006$} & $0{,}003$ & $-0{,}001$ & \valpos{$0{,}005$} & \valpos{$0{,}003$} & $0{,}001$\\
+  Consumer Cyclical & 2889 & $-0{,}002$ & \valpos{$-0{,}001$} & $-0{,}001$ & \valpos{$-0{,}000$} & $-0{,}005$ & \valpos{$-0{,}005$} & \valpos{$-0{,}004$} & $-0{,}006$\\
+  Consumer Defensive & 1760 & \valpos{$-0{,}001$} & $-0{,}001$ & \valpos{$0{,}000$} & $-0{,}001$ & $-0{,}002$ & \valpos{$0{,}003$} & \valpos{$0{,}001$} & $-0{,}003$\\
+  Energy & 1143 & $-0{,}003$ & \valpos{$-0{,}003$} & $-0{,}004$ & \valpos{$-0{,}001$} & $-0{,}004$ & \valpos{$-0{,}004$} & \valpos{$0{,}003$} & $-0{,}004$\\
+  Financial Services & 2453 & \valpos{$0{,}000$} & $-0{,}001$ & \valpos{$0{,}001$} & $-0{,}000$ & \valpos{$0{,}001$} & $0{,}000$ & \valpos{$0{,}005$} & $-0{,}001$\\
+  Healthcare & 1236 & $-0{,}001$ & \valpos{$-0{,}001$} & $-0{,}001$ & \valpos{$-0{,}001$} & $-0{,}005$ & \valpos{$0{,}001$} & \valpos{$-0{,}002$} & $-0{,}010$\\
+  Industrials & 2969 & \valpos{$-0{,}002$} & $-0{,}003$ & \valpos{$-0{,}001$} & $-0{,}004$ & \valpos{$-0{,}004$} & $-0{,}007$ & \valpos{$-0{,}003$} & $-0{,}008$\\
+  Real Estate & 1780 & \valpos{$-0{,}001$} & $-0{,}002$ & \valpos{$0{,}000$} & $-0{,}002$ & \valpos{$0{,}000$} & $-0{,}000$ & \valpos{$0{,}003$} & $-0{,}002$\\
+  Technology & 326 & $-0{,}001$ & \valpos{$-0{,}001$} & \valpos{$0{,}000$} & $-0{,}001$ & $-0{,}005$ & \valpos{$0{,}004$} & $-0{,}006$ & \valpos{$-0{,}003$}\\
+  Utilities & 1959 & \valpos{$0{,}003$} & $-0{,}000$ & \valpos{$0{,}004$} & $-0{,}000$ & $-0{,}001$ & \valpos{$0{,}002$} & $-0{,}000$ & \valpos{$0{,}004$}\\
+  \midrule
+  Todos os setores & 19378 & \valpos{$-0{,}001$} & $-0{,}001$ & \valpos{$-0{,}000$} & $-0{,}001$ & $-0{,}003$ & \valpos{$-0{,}003$} & \valpos{$-0{,}001$} & $-0{,}005$\\
+  \bottomrule
+\end{tabular}\par
+\legenda{R$^2$ de cada setor no teste, diário (165 pregões), janela expansiva. GERAL: treinado com todos os ativos. SETOR: treinado só com o setor. Em azul, o maior do par. N: observações do setor no teste. Uma semente.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Setores (de 11) em que o setorial vence o geral:} árvore suave 4, floresta suave 3, LSTM 7, BiLSTM 2.
+\end{block}
 \end{frame}
 
 \begin{frame}{Próximos passos}
-\scriptsize
+\small
 \begin{columns}[T]
 \begin{column}{0.49\textwidth}
-  \begin{block}{Dados e características}
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item A pandemia está no meio do período de treino e distorce o que o modelo aprende como normal.
-      \item ACF do retorno e do prêmio (retorno $-$ CDI) e remoção da sazonalidade de 12 meses.
-      \item Checar a correlação das características com o retorno.
-      \item Decompor a série com o \textit{statsmodels} e treinar a LSTM só no resíduo.
-    \end{itemize}
-  \end{block}
-  \begin{block}{Treino}
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item Reduzir o mini-batch de 200 para cerca de 50.
-      \item Variar o tamanho do contexto da LSTM.
-      \item Conferir o otimizador de cada modelo.
-    \end{itemize}
-  \end{block}
+\begin{itemize}\setlength{\itemsep}{3pt}
+  \item \textbf{Dados}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Pandemia no meio do treino: distorce o que é ``normal''
+  \end{itemize}
+  \item \textbf{Sazonalidade}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item ACF do retorno e do prêmio (retorno $-$ CDI)
+    \item Tirar a sazonalidade de 12 meses
+    \item Correlação das características com o retorno
+    \item Decompor com \textit{statsmodels} e treinar a LSTM no resíduo
+  \end{itemize}
+  \item \textbf{Treino}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Mini-batch de 200 para cerca de 50
+    \item Variar o contexto da LSTM
+    \item Conferir o otimizador de cada modelo
+  \end{itemize}
+\end{itemize}
 \end{column}
 \begin{column}{0.49\textwidth}
-  \begin{block}{Estrutura do modelo}
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item Setores: treinar um modelo por setor e agregar com pesos do PIB, em vez de treinar o geral e testar nos setores.
-      \item Começar pelo horizonte diário no Brasil, em vez do mensal.
-    \end{itemize}
-  \end{block}
-  \begin{block}{Incerteza (depois da disciplina)}
-    \begin{itemize}\setlength{\itemsep}{1pt}
-      \item Composição adaptativa de modelos com Black--Litterman.
-    \end{itemize}
-  \end{block}
+\begin{itemize}\setlength{\itemsep}{3pt}
+  \item \textbf{Setores}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Um modelo por setor, agregado com pesos do PIB
+    \item Em vez de treinar o geral e testar nos setores
+  \end{itemize}
+  \item \textbf{Diário $\times$ mensal}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Começar pelo diário no Brasil
+  \end{itemize}
+  \item \textbf{Incerteza (depois da disciplina)}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Composição adaptativa de modelos
+    \item Black--Litterman
+  \end{itemize}
+\end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
