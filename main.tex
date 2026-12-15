@@ -335,22 +335,6 @@
 \end{columns}
 \end{frame}
 
-\begin{frame}{Os 7 modelos comparados}
-\centering\scriptsize\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{@{}p{0.19\textwidth}p{0.48\textwidth}p{0.25\textwidth}@{}}
-  \linhacab \celcab{MODELO} & \celcab{IDEIA} & \celcab{CONFIGURAÇÃO}\\
-  Regressão linear & Soma ponderada das 16 features; é o baseline & Mínimos quadrados\\
-  MLP & Rede densa com ReLU: capta relações não lineares & Calibrado (Optuna)\\
-  SVR & Regressão com tubo de tolerância e kernel RBF aproximado & Calibrado (Optuna)\\
-  Árvore suave & Árvore de decisão com cortes probabilísticos, treinada por gradiente & Fixa, profundidade 4\\
-  Floresta suave & Média de 10 árvores suaves, cada uma com metade das features & Fixa\\
-  LSTM & Lê a sequência (6 meses ou 20 pregões) com memória & Fixa, 32 unidades\\
-  BiLSTM & LSTM que lê a janela nos dois sentidos & Fixa, 32 por sentido\\
-  \bottomrule
-\end{tabular}\par
-\smallskip\legenda{Todos em PyTorch. Fundamentação teórica e parâmetros completos no apêndice.}
-\end{frame}
-
 \begin{frame}{Os 7 modelos --- parâmetros resumidos}
 \centering\scriptsize\renewcommand{\arraystretch}{1.3}
 \begin{tabular}{@{}p{0.14\textwidth}p{0.34\textwidth}p{0.28\textwidth}p{0.18\textwidth}@{}}
