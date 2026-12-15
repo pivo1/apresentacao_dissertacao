@@ -376,7 +376,7 @@
 \begin{frame}{Treino e validação por época}
 \centering
 \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{img/curvas_epocas.png}\par
-\smallskip\legenda{Primeiro passo da janela expansiva, semente 42. Mensal: treino até jul/2025, validação de ago/2025 a mar/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE dividido pelo de prever a média do treino, em cada conjunto (1 = não melhor que essa média); eixos ampliados. Época 0: rede ainda sem treinar. O treino para 10 épocas depois da melhor na validação (parada antecipada; limite de 200 épocas, 100 nas recorrentes), por isso o eixo termina ali. A linha pontilhada marca a melhor época na validação, que define o número de épocas. A validação melhora pouco e depois sobe: sobreajuste. MLP e SVR não aparecem.}
+\smallskip\legenda{Primeiro passo da janela expansiva, semente 42. Mensal: treino até jul/2025, validação de ago/2025 a mar/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda MSE com o alvo padronizado pelo treino; a linha pontilhada marca a melhor época na validação, que define o número de épocas. MLP e SVR não aparecem.}
 \end{frame}
 
 \begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
