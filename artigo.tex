@@ -46,7 +46,7 @@
 
 \begin{abstract}
 \noindent
-Este trabalho avalia se modelos não lineares de aprendizado de máquina preveem melhor que a regressão linear o retorno em excesso das ações líquidas da B3. Sete modelos (regressão linear, perceptron multicamadas, regressão por vetores de suporte, árvore suave, floresta de árvores suaves, LSTM e BiLSTM) são treinados com 16 características de preço, volume e câmbio e avaliados fora da amostra em janela expansiva, em que cada modelo é reestimado a cada mês (previsão mensal) ou a cada pregão (previsão diária) apenas com o que já era conhecido. O universo reúne, em média, cerca de 114 ações por mês, de junho de 2020 a novembro de 2026. O alvo é o retorno simples do ativo menos o CDI do mesmo período. No teste (7 meses e 165 pregões), nenhum modelo supera a previsão constante igual a zero no mensal; no diário, o melhor $R^2$ fora da amostra é $+0{,}0001$, e a diferença para zero é desprezível. O \textit{rank} IC médio fica entre $-0{,}11$ e $0{,}00$ no mensal e entre $-0{,}01$ e $0{,}02$ no diário. Carteiras que compram em pesos iguais os 10\% de ações com maior retorno previsto terminam abaixo do CDI em todos os modelos e horizontes. O período de teste inclui o pregão seguinte ao segundo turno das eleições (26/10/2026), com queda média de 22\% das ações elegíveis, o que pesa nos resultados econômicos. Com uma amostra curta, poucos ativos e sem características fundamentalistas, os resultados não reproduzem na B3 os ganhos de métodos não lineares documentados para o mercado americano.
+Este trabalho avalia se modelos não lineares de aprendizado de máquina preveem melhor que a regressão linear o retorno em excesso das ações líquidas da B3. Sete modelos (regressão linear, perceptron multicamadas, regressão por vetores de suporte, árvore suave, floresta de árvores suaves, LSTM e BiLSTM) são treinados com 16 características de preço, volume e câmbio e avaliados fora da amostra em janela expansiva, em que cada modelo é reestimado a cada mês (previsão mensal) ou a cada pregão (previsão diária) apenas com o que já era conhecido. O universo reúne, em média, cerca de 114 ações por mês, de junho de 2020 a novembro de 2026. O alvo é o retorno simples do ativo menos o CDI do mesmo período. No teste (7 meses e 165 pregões), nenhum modelo supera a previsão constante igual a zero no mensal; no diário, o melhor $R^2$ fora da amostra é $+0{,}0001$, e a diferença para zero é desprezível. O \textit{rank} IC médio fica entre $-0{,}11$ e $0{,}00$ no mensal e entre $-0{,}01$ e $0{,}02$ no diário. Carteiras que compram em pesos iguais os 10\% de ações com maior retorno previsto terminam abaixo do CDI em todos os modelos e horizontes. Modelos estimados por setor, em vez de um modelo geral, também não mostram ganho consistente. O período de teste inclui o pregão seguinte ao segundo turno das eleições (26/10/2026), com queda média de 22\% das ações elegíveis, o que pesa nos resultados econômicos. Com uma amostra curta, poucos ativos e sem características fundamentalistas, os resultados não reproduzem na B3 os ganhos de métodos não lineares documentados para o mercado americano.
 \medskip
 
 \noindent\textbf{Palavras-chave:} previsão de retornos; aprendizado de máquina; mercado de ações brasileiro; janela expansiva; redes neurais; apreçamento empírico de ativos.
@@ -55,7 +55,7 @@ Este trabalho avalia se modelos não lineares de aprendizado de máquina preveem
 \begin{center}
 \begin{minipage}{0.92\textwidth}
 \small
-\textbf{Abstract.} We test whether nonlinear machine-learning models forecast the excess returns of liquid Brazilian (B3) stocks better than linear regression. Seven models (linear regression, MLP, SVR, soft decision tree, soft forest, LSTM and BiLSTM) use 16 price, volume and exchange-rate characteristics and are evaluated out of sample with an expanding window, re-estimated every month (monthly forecasts) or every trading day (daily forecasts) using only information already available. The universe averages about 114 stocks per month, from June 2020 to November 2026. In the test sample (7 months and 165 trading days), no model beats the constant zero forecast at the monthly horizon; at the daily horizon the best out-of-sample $R^2$ is $+0.0001$. Top-decile equal-weighted portfolios end below the interbank rate (CDI) for every model and horizon. The test period includes the first trading session after the 2026 presidential runoff (26 October), which weighs on the economic results. With a short sample, few assets and no fundamental characteristics, the results do not reproduce in Brazil the gains of nonlinear methods reported for the U.S. market.
+\textbf{Abstract.} We test whether nonlinear machine-learning models forecast the excess returns of liquid Brazilian (B3) stocks better than linear regression. Seven models (linear regression, MLP, SVR, soft decision tree, soft forest, LSTM and BiLSTM) use 16 price, volume and exchange-rate characteristics and are evaluated out of sample with an expanding window, re-estimated every month (monthly forecasts) or every trading day (daily forecasts) using only information already available. The universe averages about 114 stocks per month, from June 2020 to November 2026. In the test sample (7 months and 165 trading days), no model beats the constant zero forecast at the monthly horizon; at the daily horizon the best out-of-sample $R^2$ is $+0.0001$. Top-decile equal-weighted portfolios end below the interbank rate (CDI) for every model and horizon. Estimating one model per sector instead of a single general model brings no consistent gain either. The test period includes the first trading session after the 2026 presidential runoff (26 October), which weighs on the economic results. With a short sample, few assets and no fundamental characteristics, the results do not reproduce in Brazil the gains of nonlinear methods reported for the U.S. market.
 
 \smallskip\noindent\textbf{Keywords:} return prediction; machine learning; Brazilian stock market; expanding window; neural networks; empirical asset pricing.
 \end{minipage}
@@ -196,6 +196,10 @@ No horizonte diário, as mesmas características são calculadas com janelas mó
 \subsection{Modelo geral}
 
 O conjunto de dados é um painel (ativo $\times$ período) e um único modelo é estimado com todos os ativos, como na Equação~\ref{eq:gstar}. Isso aumenta a amostra de treino e estabiliza os coeficientes, em comparação com um modelo por ativo.
+
+\subsection{Modelo setorial}
+
+Como alternativa ao modelo geral, estima-se um modelo por setor, só com os ativos do setor, nos 11 setores do cadastro do Yahoo Finance. Os sete modelos, as características, o alvo e o protocolo de janela expansiva são os mesmos, e as previsões são avaliadas nas mesmas linhas do teste, o que permite comparar os dois lados ativo a ativo. No mensal, o número de épocas e, para MLP e SVR, os hiperparâmetros são escolhidos de novo a cada mês, em cada setor. No diário, os pesos são refeitos a cada pregão, mas MLP e SVR usam hiperparâmetros por setor escolhidos na validação anterior ao teste (até março de 2026), e os demais modelos usam o número de épocas fixado na validação.
 
 \subsection{Protocolo de avaliação: janela expansiva}
 
@@ -383,6 +387,40 @@ CDI & \multicolumn{2}{c}{107,9} & \multicolumn{2}{c}{109,0}\\
 
 O teste inclui um evento extremo. No pregão de 26/10/2026, o primeiro após o segundo turno das eleições, o retorno em excesso médio das ações elegíveis foi de aproximadamente $-22\%$, e as carteiras dos sete modelos caíram de 29\% a 50\% nesse único pregão. Na véspera, seis das sete carteiras estavam acima do CDI. No mensal, o mercado em pesos iguais perdeu 17\% em outubro, e as carteiras, de 4\% a 30\%. A queda foi conferida contra o arquivo COTAHIST da B3 para alguns papéis (por exemplo, MGLU3 $-58\%$ e SIMH3 $-65\%$ naquele pregão; PETR4 $-8\%$ e VALE3 $+4\%$), de modo que não é erro de dados. Como o evento concentra boa parte da perda das carteiras, os resultados econômicos do teste dependem fortemente dele, e a amostra não permite separar o desempenho dos modelos do efeito de um único dia.
 
+\subsection{Modelo geral versus modelos setoriais}
+\label{sec:setorial}
+
+A Tabela~\ref{tab:setorial} compara o modelo geral com o setorial, com as previsões agregadas de todos os setores nas mesmas linhas do teste. No mensal, o $\Roos$ do setorial é maior que o do geral em quatro modelos (regressão linear, SVR, árvore suave e BiLSTM) e menor em três (MLP, floresta suave e LSTM), e todos os valores continuam negativos nos dois lados. A diferença é grande em sentido oposto em dois casos: o MLP setorial é o pior resultado de todo o teste mensal ($-0{,}120$, contra $-0{,}024$ do geral), enquanto a árvore setorial reduz a perda de $-0{,}041$ para $-0{,}011$. No diário, o setorial supera o geral em dois modelos: o SVR, único com $\Roos$ positivo ($+0{,}0023$, contra $-0{,}0062$), e a LSTM, que empata. Nos demais cinco, o geral é melhor.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Modelo geral e modelos setoriais no teste, em janela expansiva.}
+\label{tab:setorial}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrcrrc@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Mensal} (7 meses)} & \multicolumn{3}{c}{\textbf{Diário} (165 pregões)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Modelo} & $\Roos$ geral & $\Roos$ setorial & Setores$^\ast$ & $\Roos$ geral & $\Roos$ setorial & Setores$^\ast$\\
+\midrule
+Regressão linear & $-0{,}102$ & $-0{,}061$ & 6 & $-0{,}0038$ & $-0{,}0063$ & 3\\
+MLP & $-0{,}024$ & $-0{,}120$ & 2 & $-0{,}0010$ & $-0{,}0035$ & 4\\
+SVR & $-0{,}069$ & $-0{,}048$ & 7 & $-0{,}0062$ & $0{,}0023$ & 10\\
+Árvore suave & $-0{,}041$ & $-0{,}011$ & 6 & $-0{,}0007$ & $-0{,}0010$ & 4\\
+Floresta suave & $-0{,}008$ & $-0{,}016$ & 5 & $0{,}0001$ & $-0{,}0009$ & 3\\
+LSTM & $-0{,}017$ & $-0{,}033$ & 5 & $-0{,}0026$ & $-0{,}0026$ & 7\\
+BiLSTM & $-0{,}096$ & $-0{,}077$ & 6 & $-0{,}0003$ & $-0{,}0045$ & 2\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\parbox{\textwidth}{\footnotesize $^\ast$ Número de setores (entre 11) em que o setorial tem EQM menor que o geral nas mesmas linhas. Uma semente.}
+\end{table}
+
+Por setor, o setorial tem menor erro em 37 das 77 combinações de modelo e setor no mensal (48\%) e em 33 das 77 no diário (43\%). Os setores mais favoráveis ao setorial no mensal são \textit{Industrials} (6 modelos de 7), \textit{Consumer Defensive}, \textit{Healthcare} e \textit{Utilities} (5 cada); no diário, \textit{Energy} (6 de 7). \textit{Basic Materials}, \textit{Financial Services} e \textit{Communication Services} quase sempre ficam melhor com o geral. Os setores pequenos têm teste muito curto (\textit{Technology}: 14 observações mensais; \textit{Communication Services}: 24), e seus $R^2$ são instáveis.
+
+Para verificar se as diferenças vão além do acaso, comparou-se, em cada data do teste, o erro quadrático médio do setorial com o do geral nas mesmas linhas, e testou-se se a média das diferenças difere de zero. Em 13 dos 14 casos (modelo e horizonte), a estatística $t$ fica em módulo abaixo de 2; a exceção é o MLP mensal ($t=2{,}64$, a favor do geral, com apenas 7 datas). Não há, portanto, evidência de que separar por setor melhore ou piore a previsão. Uma hipótese, não testada aqui, é que a divisão por setor reduz a amostra de treino de cada modelo e anula o ganho de especialização; os casos isolados em que o setorial ajuda (SVR no diário, árvore no mensal) podem ser ruído.
+
 \section{Discussão e limitações}
 \label{sec:discussao}
 
@@ -398,13 +436,14 @@ O teste inclui um evento extremo. No pregão de 26/10/2026, o primeiro após o s
   \item \emph{Qualidade dos dados.} O Yahoo Finance é uma fonte gratuita e não oficial. Quatro retornos diários que são erros de ajuste (AZUL3 a partir de 06/02/2026; UGPA3, 28/06/2021; PCAR3, 01/03/2021; NATU3, 16/09/2019) foram descartados apenas no horizonte diário; erros semelhantes podem afetar o painel mensal. Os dados do Yahoo foram mantidos, sem correção com a base da B3.
   \item \emph{Viés de sobrevivência parcial.} Dos 781 tickers ON/PN listados no COTAHIST desde 2016, 329 não retornaram dados do Yahoo, em geral papéis deslistados ou que mudaram de ticker, e ficam fora da amostra. O setor usado em \var{indmom} é o cadastro atual do Yahoo, aplicado a todo o histórico.
   \item \emph{Benchmarks e custos.} O mercado de referência é a média simples das ações elegíveis, e não um índice; as carteiras da Tabela~\ref{tab:carteira} não têm custos de transação (o Apêndice~\ref{ap:completa} traz uma hipótese ilustrativa) e são só compradas, sem a carteira comprada e vendida nem alfa contra fatores de risco.
+  \item \emph{Comparação geral $\times$ setorial.} A classificação setorial é o cadastro atual do Yahoo, aplicado a todo o histórico; os setores pequenos têm poucas observações no teste; e no diário MLP e SVR setoriais usam hiperparâmetros fixados antes do teste. O teste de diferença usa 7 datas no mensal.
   \item \emph{Escolha dos hiperparâmetros.} Árvore, floresta, LSTM e BiLSTM usam hiperparâmetros fixos, sem calibração; MLP e SVR são calibrados, e no diário os hiperparâmetros ficam fixos durante o teste. A floresta suave não é a \textit{Random Forest} clássica, e o SVR é uma aproximação do exato.
 \end{itemize}
 
 \section{Conclusão}
 \label{sec:conclusao}
 
-Este trabalho comparou sete modelos de previsão do retorno em excesso das ações líquidas da B3, em janela expansiva mensal e diária, com 16 características de preço, volume e câmbio. Na amostra de teste, nenhum modelo supera a previsão zero em $\Roos$ no horizonte mensal; no diário, o melhor $\Roos$ é $+0{,}0001$. O \textit{rank} IC é próximo de zero, e as carteiras dos 10\% de maior retorno previsto ficam abaixo do CDI em todos os modelos. A conclusão, portanto, não é a de que métodos não lineares sejam inúteis na B3, e sim a de que, com este universo, esta janela de dados e este conjunto de características, eles não mostraram vantagem sobre uma previsão trivial, e o teste disponível é curto e dominado por um evento extremo.
+Este trabalho comparou sete modelos de previsão do retorno em excesso das ações líquidas da B3, em janela expansiva mensal e diária, com 16 características de preço, volume e câmbio. Na amostra de teste, nenhum modelo supera a previsão zero em $\Roos$ no horizonte mensal; no diário, o melhor $\Roos$ é $+0{,}0001$. O \textit{rank} IC é próximo de zero, e as carteiras dos 10\% de maior retorno previsto ficam abaixo do CDI em todos os modelos. Estimar um modelo por setor, em vez de um modelo geral, também não trouxe ganho consistente: o setorial erra menos em 4 dos 7 modelos no mensal e em 2 no diário, sem diferença significativa na maioria dos casos (Seção~\ref{sec:setorial}). A conclusão, portanto, não é a de que métodos não lineares sejam inúteis na B3, e sim a de que, com este universo, esta janela de dados e este conjunto de características, eles não mostraram vantagem sobre uma previsão trivial, e o teste disponível é curto e dominado por um evento extremo.
 
 Os próximos passos naturais são: ampliar a amostra e o conjunto de características, incluindo fundamentos; medir a variação entre sementes e testar a significância das diferenças; incluir modelos lineares regularizados (Ridge, Lasso e \textit{Elastic Net}), que costumam ser mais estáveis em amostras pequenas, e modelos de \textit{boosting}; avaliar a carteira comprada e vendida contra fatores de risco do mercado brasileiro; incluir custos de transação e analisar a importância das características.
 

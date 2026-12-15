@@ -356,6 +356,12 @@
 \smallskip\legenda{Semente 42; perda MSE (SVR: $\varepsilon$-insensível). Árvore, floresta, LSTM e BiLSTM: \textit{weight decay} $10^{-4}$. Calibração (50 tentativas no mensal, 20 no diário) e número de épocas: refeitos a cada mês; no diário, fixos durante o teste.}
 \end{frame}
 
+\begin{frame}{Treino e validação por época}
+\centering
+\includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{img/curvas_epocas.png}\par
+\smallskip\legenda{Primeiro passo da janela expansiva, semente 42. Mensal: treino até jul/2025, validação de ago/2025 a mar/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda MSE com o alvo padronizado pelo treino; a linha pontilhada marca a melhor época na validação, que define o número de épocas. MLP e SVR não aparecem.}
+\end{frame}
+
 \begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
 \scriptsize
 A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só o que já é conhecido}, reestima os pesos, prevê o período seguinte e avança.\par
@@ -427,6 +433,48 @@ A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só
 \begin{block}{Leitura}
   \scriptsize \textbf{Nenhum terminou acima do CDI (R\$ 109 mil):} ficaram entre R\$ 61 mil e R\$ 93 mil. \textbf{O dia após as eleições (26/10) foi muito ruim:} em um só pregão as carteiras caíram de 29\% a 50\% (mercado: 22\%). Na véspera, 6 das 7 estavam acima do CDI. Sem custos de transação.
 \end{block}
+\end{frame}
+
+\begin{frame}{Modelo geral $\times$ modelos setoriais --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.4}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l|rrc|rrc}
+  \linhacab & \multicolumn{3}{c|}{\celcab{MENSAL}} & \multicolumn{3}{c}{\celcab{DIÁRIO}}\\
+  \linhacab \celcab{MODELO} & \celcab{geral} & \celcab{setorial} & \celcab{setores$^\ast$} & \celcab{geral} & \celcab{setorial} & \celcab{setores$^\ast$}\\
+  Regressão linear & $-0{,}102$ & $-0{,}061$ & 6 & $-0{,}0038$ & $-0{,}0063$ & 3\\
+  MLP & $-0{,}024$ & $-0{,}120$ & 2 & $-0{,}0010$ & $-0{,}0035$ & 4\\
+  SVR & $-0{,}069$ & $-0{,}048$ & 7 & $-0{,}0062$ & $0{,}0023$ & 10\\
+  Árvore suave & $-0{,}041$ & $-0{,}011$ & 6 & $-0{,}0007$ & $-0{,}0010$ & 4\\
+  Floresta suave & $-0{,}008$ & $-0{,}016$ & 5 & $0{,}0001$ & $-0{,}0009$ & 3\\
+  LSTM & $-0{,}017$ & $-0{,}033$ & 5 & $-0{,}0026$ & $-0{,}0026$ & 7\\
+  BiLSTM & $-0{,}096$ & $-0{,}077$ & 6 & $-0{,}0003$ & $-0{,}0045$ & 2\\
+\end{tabular}\par
+\smallskip
+\legenda{R$^2_{\mathrm{zero}}$ no teste, janela expansiva, mesmas linhas nos dois lados. $^\ast$Setores (de 11) em que o setorial tem EQM menor que o geral. Uma semente.}
+\vspace{3pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Sem ganho consistente do setorial:} no mensal vence em 4 de 7 modelos e no diário em 2 (SVR, e LSTM empata); por setor, em 48\% e 43\% das combinações. O único R$^2_{\mathrm{zero}}$ positivo é o do SVR setorial diário ($+0{,}0023$). Das 14 diferenças testadas, só o MLP mensal passa de $|t|=2$ (a favor do geral, 7 datas).
+\end{block}
+\end{frame}
+
+\begin{frame}{Geral $\times$ setorial --- por setor}
+\centering\scriptsize\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{l|rc|rc}
+  \linhacab & \multicolumn{2}{c|}{\celcab{MENSAL}} & \multicolumn{2}{c}{\celcab{DIÁRIO}}\\
+  \linhacab \celcab{SETOR} & \celcab{obs.} & \celcab{modelos$^\ast$} & \celcab{obs.} & \celcab{modelos$^\ast$}\\
+  Basic Materials & 98 & 0 & 2309 & 1\\
+  Communication Services & 24 & 1 & 554 & 1\\
+  Consumer Cyclical & 124 & 4 & 2889 & 5\\
+  Consumer Defensive & 77 & 5 & 1760 & 3\\
+  Energy & 49 & 2 & 1143 & 6\\
+  Financial Services & 105 & 1 & 2453 & 2\\
+  Healthcare & 52 & 5 & 1236 & 4\\
+  Industrials & 127 & 6 & 2969 & 2\\
+  Real Estate & 76 & 4 & 1780 & 1\\
+  Technology & 14 & 4 & 326 & 4\\
+  Utilities & 85 & 5 & 1959 & 4\\
+\end{tabular}\par
+\smallskip
+\legenda{Observações de teste por setor. $^\ast$Modelos (de 7) em que o setorial tem EQM menor que o geral. Setor do cadastro atual do Yahoo, aplicado a todo o histórico. Setores pequenos têm resultado instável.}
 \end{frame}
 
 \begin{frame}[plain]
