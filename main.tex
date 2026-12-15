@@ -356,16 +356,6 @@
 \smallskip\legenda{Semente 42; perda MSE (SVR: $\varepsilon$-insensível). Árvore, floresta, LSTM e BiLSTM: \textit{weight decay} $10^{-4}$. Calibração (50 tentativas no mensal, 20 no diário) e número de épocas: refeitos a cada mês; no diário, fixos durante o teste.}
 \end{frame}
 
-\begin{frame}{Treino e validação por época}
-\centering
-\includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{img/curvas_epocas.png}\par
-\legenda{Primeiro passo da janela expansiva, árvore suave, floresta suave, LSTM e BiLSTM. Mensal: treino até 07/2025 e validação de 08/2025 a 03/2026. Diário: 141.854 observações de treino e 19.847 de validação, todas anteriores ao teste. Perda: MSE com o alvo padronizado pelo treino. MLP e SVR param pela perda de treino e são calibrados pelo Optuna.}
-\vspace{2pt}
-\begin{block}{Leitura}
-  \scriptsize \textbf{A perda de treino cai pouco e a de validação para de melhorar cedo:} a melhor época é a 2 nos modelos diários (a floresta, 15) e vai de 4 a 23 nos mensais. Nas redes recorrentes a validação volta a subir depois disso, e é essa época que a parada antecipada guarda. As duas perdas não se comparam em nível: treino e validação são períodos diferentes.
-\end{block}
-\end{frame}
-
 \begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
 \scriptsize
 A cada período do teste, como aconteceria na prática: o modelo usa \textbf{só o que já é conhecido}, reestima os pesos, prevê o período seguinte e avança.\par
