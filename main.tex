@@ -419,27 +419,27 @@ Os pesos são reestimados com todas as observações anteriores, desde jul/2020,
 
 \section{Resultados}
 
-\begin{frame}{Resultados --- previsão mensal e diária com janela expansiva}
-\centering\scriptsize\renewcommand{\arraystretch}{1.18}
+\begin{frame}{Erro de previsão do retorno por modelo --- teste}
+\centering\scriptsize\renewcommand{\arraystretch}{1.55}\setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrrrrrr}
-  \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{CORR.}} & \multicolumn{2}{c}{\celcab{INCLIN.}}\\
-  \linhacab \celcab{MODELO} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia}\\
-  Regressão linear & $-0{,}108$ & $-0{,}0040$ & $-0{,}102$ & $-0{,}0038$ & $-0{,}107$ & $-0{,}006$ & $-0{,}31$ & $-0{,}01$ & $-2{,}16$ & $-0{,}18$\\
-  MLP & $-0{,}030$ & $-0{,}0012$ & $-0{,}024$ & $-0{,}0010$ & $-0{,}020$ & $0{,}017$ & $-0{,}06$ & $0{,}01$ & $-0{,}51$ & $0{,}26$\\
-  SVR & $-0{,}075$ & $-0{,}0064$ & $-0{,}069$ & $-0{,}0062$ & $-0{,}012$ & $0{,}014$ & $-0{,}29$ & $0{,}01$ & $-2{,}72$ & $0{,}12$\\
-  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $-0{,}041$ & $-0{,}0007$ & $-0{,}072$ & $0{,}003$ & $-0{,}25$ & $-0{,}01$ & $-3{,}10$ & $-0{,}40$\\
-  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $-0{,}008$ & $0{,}0001$ & $-0{,}056$ & $0{,}002$ & $-0{,}06$ & $0{,}01$ & $-0{,}92$ & $0{,}42$\\
-  LSTM & $-0{,}022$ & $-0{,}0028$ & $-0{,}017$ & $-0{,}0026$ & $-0{,}015$ & $0{,}010$ & $-0{,}02$ & $0{,}00$ & $-0{,}19$ & $0{,}02$\\
-  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $-0{,}096$ & $-0{,}0003$ & $0{,}002$ & $0{,}007$ & $-0{,}18$ & $0{,}03$ & $-0{,}94$ & $0{,}44$\\
-  \midrule
-  Prever zero & $-0{,}006$ & $-0{,}0002$ & $0$ & $0$ & --- & --- & --- & --- & --- & ---\\
-  \bottomrule
+\begin{tabular}{|l|cc|cc|cc|}
+  \hline
+  \linhacab & \multicolumn{2}{c|}{\celcab{R$^2$}} & \multicolumn{2}{c|}{\celcab{ERRO (RMSE, \%)}} & \multicolumn{2}{c|}{\celcab{CARTEIRA: ESTIMADO $\to$ REAL (R\$ MIL)}}\\
+  \linhacab \celcab{MODELO} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário}\\ \hline
+  Linear & $-0{,}108$ & $-0{,}0040$ & $16{,}49 \pm 7{,}76$ & $3{,}01 \pm 2{,}22$ & $118{,}5 \to 78{,}8$ & $128{,}9 \to 61{,}3$\\ \hline
+  MLP & $-0{,}030$ & $-0{,}0012$ & $16{,}10 \pm 6{,}92$ & $3{,}00 \pm 2{,}22$ & $114{,}0 \to 103{,}1$ & $142{,}4 \to 68{,}5$\\ \hline
+  SVR & $-0{,}075$ & $-0{,}0064$ & $16{,}30 \pm 7{,}50$ & $3{,}01 \pm 2{,}22$ & $109{,}9 \to 93{,}5$ & $164{,}4 \to 92{,}6$\\ \hline
+  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $16{,}15 \pm 7{,}25$ & $3{,}01 \pm 2{,}21$ & $114{,}6 \to 92{,}2$ & $116{,}4 \to 66{,}5$\\ \hline
+  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $15{,}97 \pm 6{,}90$ & $3{,}01 \pm 2{,}21$ & $111{,}6 \to 95{,}9$ & $116{,}3 \to 70{,}7$\\ \hline
+  LSTM & $-0{,}022$ & $-0{,}0028$ & $15{,}94 \pm 7{,}23$ & $3{,}01 \pm 2{,}22$ & $115{,}3 \to 90{,}3$ & $140{,}3 \to 73{,}6$\\ \hline
+  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $16{,}32 \pm 8{,}06$ & $3{,}00 \pm 2{,}22$ & $124{,}9 \to 75{,}9$ & $148{,}4 \to 63{,}1$\\ \hline
+  \textit{Prever zero} & $-0{,}006$ & $-0{,}0002$ & $15{,}97 \pm 6{,}70$ & $3{,}01 \pm 2{,}21$ & --- & ---\\ \hline
 \end{tabular}}\par
-\legenda{Teste: 7 meses (mensal) e 165 pregões (diário). R$^2$ negativo: prever a média do teste teria errado menos; R$^2_{\mathrm{zero}}$ compara com prever zero. INCLIN.: regressão do real sobre o previsto (1 = bem calibrado). Uma semente.}
+\smallskip
+\legenda{Janela expansiva, teste. RMSE calculado em cada data; média $\pm$ desvio-padrão entre as datas (7 meses; 165 pregões). Carteira: 10\% de maiores previstos, R\$ 100 mil iniciais, sem custos. CDI no período: R\$ 107{,}9 mil (mensal) e 109{,}0 mil (diário).}
 \vspace{3pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{No mensal, nenhum modelo supera prever zero. No diário, todos ficam praticamente empatados com zero} (só a floresta fica acima, por 0{,}0001). A correlação entre previsto e real é negativa no mensal e quase nula no diário.
+  \scriptsize \textbf{O erro dos modelos é praticamente o de prever zero, e nenhuma carteira superou o CDI.} Mensal e diário não se comparam entre si no RMSE: o horizonte muda a escala do retorno.
 \end{block}
 \end{frame}
 
@@ -501,29 +501,29 @@ Os pesos são reestimados com todas as observações anteriores, desde jul/2020,
 \end{frame}
 
 \appendix
-\section{Apêndice --- erro por modelo}
+\section{Apêndice --- métricas por modelo}
 
-\begin{frame}{Erro de previsão do retorno por modelo --- teste}
-\centering\scriptsize\renewcommand{\arraystretch}{1.55}\setlength{\tabcolsep}{3.5pt}
+\begin{frame}{Resultados --- previsão mensal e diária com janela expansiva}
+\centering\scriptsize\renewcommand{\arraystretch}{1.18}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{|l|cc|cc|cc|}
-  \hline
-  \linhacab & \multicolumn{2}{c|}{\celcab{R$^2$}} & \multicolumn{2}{c|}{\celcab{ERRO (RMSE, \%)}} & \multicolumn{2}{c|}{\celcab{CARTEIRA: ESTIMADO $\to$ REAL (R\$ MIL)}}\\
-  \linhacab \celcab{MODELO} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário}\\ \hline
-  Linear & $-0{,}108$ & $-0{,}0040$ & $16{,}49 \pm 7{,}76$ & $3{,}01 \pm 2{,}22$ & $118{,}5 \to 78{,}8$ & $128{,}9 \to 61{,}3$\\ \hline
-  MLP & $-0{,}030$ & $-0{,}0012$ & $16{,}10 \pm 6{,}92$ & $3{,}00 \pm 2{,}22$ & $114{,}0 \to 103{,}1$ & $142{,}4 \to 68{,}5$\\ \hline
-  SVR & $-0{,}075$ & $-0{,}0064$ & $16{,}30 \pm 7{,}50$ & $3{,}01 \pm 2{,}22$ & $109{,}9 \to 93{,}5$ & $164{,}4 \to 92{,}6$\\ \hline
-  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $16{,}15 \pm 7{,}25$ & $3{,}01 \pm 2{,}21$ & $114{,}6 \to 92{,}2$ & $116{,}4 \to 66{,}5$\\ \hline
-  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $15{,}97 \pm 6{,}90$ & $3{,}01 \pm 2{,}21$ & $111{,}6 \to 95{,}9$ & $116{,}3 \to 70{,}7$\\ \hline
-  LSTM & $-0{,}022$ & $-0{,}0028$ & $15{,}94 \pm 7{,}23$ & $3{,}01 \pm 2{,}22$ & $115{,}3 \to 90{,}3$ & $140{,}3 \to 73{,}6$\\ \hline
-  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $16{,}32 \pm 8{,}06$ & $3{,}00 \pm 2{,}22$ & $124{,}9 \to 75{,}9$ & $148{,}4 \to 63{,}1$\\ \hline
-  \textit{Prever zero} & $-0{,}006$ & $-0{,}0002$ & $15{,}97 \pm 6{,}70$ & $3{,}01 \pm 2{,}21$ & --- & ---\\ \hline
+\begin{tabular}{lrrrrrrrrrr}
+  \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{CORR.}} & \multicolumn{2}{c}{\celcab{INCLIN.}}\\
+  \linhacab \celcab{MODELO} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia}\\
+  Regressão linear & $-0{,}108$ & $-0{,}0040$ & $-0{,}102$ & $-0{,}0038$ & $-0{,}107$ & $-0{,}006$ & $-0{,}31$ & $-0{,}01$ & $-2{,}16$ & $-0{,}18$\\
+  MLP & $-0{,}030$ & $-0{,}0012$ & $-0{,}024$ & $-0{,}0010$ & $-0{,}020$ & $0{,}017$ & $-0{,}06$ & $0{,}01$ & $-0{,}51$ & $0{,}26$\\
+  SVR & $-0{,}075$ & $-0{,}0064$ & $-0{,}069$ & $-0{,}0062$ & $-0{,}012$ & $0{,}014$ & $-0{,}29$ & $0{,}01$ & $-2{,}72$ & $0{,}12$\\
+  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $-0{,}041$ & $-0{,}0007$ & $-0{,}072$ & $0{,}003$ & $-0{,}25$ & $-0{,}01$ & $-3{,}10$ & $-0{,}40$\\
+  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $-0{,}008$ & $0{,}0001$ & $-0{,}056$ & $0{,}002$ & $-0{,}06$ & $0{,}01$ & $-0{,}92$ & $0{,}42$\\
+  LSTM & $-0{,}022$ & $-0{,}0028$ & $-0{,}017$ & $-0{,}0026$ & $-0{,}015$ & $0{,}010$ & $-0{,}02$ & $0{,}00$ & $-0{,}19$ & $0{,}02$\\
+  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $-0{,}096$ & $-0{,}0003$ & $0{,}002$ & $0{,}007$ & $-0{,}18$ & $0{,}03$ & $-0{,}94$ & $0{,}44$\\
+  \midrule
+  Prever zero & $-0{,}006$ & $-0{,}0002$ & $0$ & $0$ & --- & --- & --- & --- & --- & ---\\
+  \bottomrule
 \end{tabular}}\par
-\smallskip
-\legenda{Janela expansiva, teste. RMSE calculado em cada data; média $\pm$ desvio-padrão entre as datas (7 meses; 165 pregões). Carteira: 10\% de maiores previstos, R\$ 100 mil iniciais, sem custos. CDI no período: R\$ 107{,}9 mil (mensal) e 109{,}0 mil (diário).}
+\legenda{Teste: 7 meses (mensal) e 165 pregões (diário). R$^2$ negativo: prever a média do teste teria errado menos; R$^2_{\mathrm{zero}}$ compara com prever zero. INCLIN.: regressão do real sobre o previsto (1 = bem calibrado). Uma semente.}
 \vspace{3pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{O erro dos modelos é praticamente o de prever zero, e nenhuma carteira superou o CDI.} Mensal e diário não se comparam entre si no RMSE: o horizonte muda a escala do retorno.
+  \scriptsize \textbf{No mensal, nenhum modelo supera prever zero. No diário, todos ficam praticamente empatados com zero} (só a floresta fica acima, por 0{,}0001). A correlação entre previsto e real é negativa no mensal e quase nula no diário.
 \end{block}
 \end{frame}
 
