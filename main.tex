@@ -93,7 +93,7 @@
     A B3 tem muito menos ativos líquidos, uma história mais curta na amostra e, neste trabalho, só variáveis de preço, volume e câmbio. Não é óbvio que o resultado americano se mantenha.
   \end{block}
   \begin{block}{O que este trabalho faz}
-    Compara 7 modelos na previsão mensal, reestimados a cada mês como aconteceria na prática e avaliados fora da amostra.
+    Compara 7 modelos nas previsões mensal e diária, reestimados a cada período como aconteceria na prática e avaliados fora da amostra.
   \end{block}
 \end{column}
 \end{columns}
@@ -163,7 +163,7 @@
     Assim como no artigo esse trabalho também estima uma única função $g^*(\cdot)$, com machine learning, para prever o prêmio de risco a partir de características do ativo. Muda a escala, pois a B3 possui menos ativos e o conjunto de features é menor.
   \end{block}
   \begin{block}{Comparação entre modelos}
-    Os modelos são comparados no mesmo painel e nos mesmos meses de teste. \textbf{É uma boa forma de saber se um modelo mais complexo realmente generaliza melhor do que a regressão linear.}
+    Os modelos são comparados no mesmo painel e no mesmo período de teste. \textbf{É uma boa forma de saber se um modelo mais complexo realmente generaliza melhor do que a regressão linear.}
   \end{block}
 \end{column}
 \end{columns}
@@ -177,18 +177,18 @@
   >=stealth, node distance=0.55cm]
   \node[cx] (dados) {\textbf{Dados diários}\\Yahoo (preços, volume), CDI e dólar (BCB)};
   \node[cx,right=of dados] (liq) {\textbf{Universo}\\top 30\% em volume e presença $\geq$ 90\%};
-  \node[cx,right=of liq] (feat) {\textbf{16 features}\\mensais; alvo = retorno $-$ CDI};
-  \node[cx,right=of feat] (div) {\textbf{Janela expansiva}\\a cada mês, tudo o que já é conhecido};
+  \node[cx,right=of liq] (feat) {\textbf{16 features}\\mensais e diárias; alvo = retorno $-$ CDI};
+  \node[cx,right=of feat] (div) {\textbf{Janela expansiva}\\a cada mês ou pregão, o que já é conhecido};
   \node[cx,below=1.0cm of div] (norm) {\textbf{Padronização}\\média e desvio só do passado};
-  \node[cx,left=of norm] (treino) {\textbf{Treino}\\7 modelos, reestimados a cada mês};
-  \node[cx,left=of treino] (prev) {\textbf{Previsão}\\do mês seguinte};
+  \node[cx,left=of norm] (treino) {\textbf{Treino}\\7 modelos, reestimados a cada período};
+  \node[cx,left=of treino] (prev) {\textbf{Previsão}\\do mês ou pregão seguinte};
   \node[cx,left=of prev] (aval) {\textbf{Avaliação}\\R$^2$, rank IC, série temporal e scatter};
   \foreach \a/\b in {dados/liq,liq/feat,feat/div,div/norm,norm/treino,treino/prev,prev/aval}
     \draw[->,thick,dexpiBlue] (\a) -- (\b);
 \end{tikzpicture}
 \par\medskip
 \begin{block}{Regra contra vazamento de informação}
-  \scriptsize Para prever o mês $t{+}1$, as entradas vão só até o fechamento de $t$, e o modelo só usa retornos já observados. A regressão linear não usa padronização.
+  \scriptsize Para prever o período $t{+}1$, as entradas vão só até o fechamento de $t$, e o modelo só usa retornos já observados. A regressão linear não usa padronização.
 \end{block}
 \end{frame}
 
@@ -378,14 +378,14 @@
   SVR & Regressão com tubo de tolerância e kernel RBF aproximado & Calibrado (Optuna)\\
   Árvore suave & Árvore de decisão com cortes probabilísticos, treinada por gradiente & Fixa, profundidade 4\\
   Floresta suave & Média de 10 árvores suaves, cada uma com metade das features & Fixa\\
-  LSTM & Lê a sequência de 6 meses com memória & Fixa, 32 unidades\\
+  LSTM & Lê a sequência (6 meses ou 20 pregões) com memória & Fixa, 32 unidades\\
   BiLSTM & LSTM que lê a janela nos dois sentidos & Fixa, 32 por sentido\\
   \bottomrule
 \end{tabular}\par
 \smallskip\legenda{Todos em PyTorch. Fundamentação teórica e parâmetros completos no apêndice.}
 \end{frame}
 
-\begin{frame}{Janela expansiva: o modelo é alimentado com os dados novos}
+\begin{frame}{Janela expansiva mensal: o modelo é alimentado com os dados novos}
 \scriptsize
 A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é conhecido; (2) os 8 meses mais recentes servem de validação; (3) com os hiperparâmetros ou o número de épocas escolhidos, reestima os pesos com treino $+$ validação; (4) prevê só o mês seguinte e avança.\par
 \medskip
@@ -404,27 +404,42 @@ A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é co
 \end{block}
 \end{frame}
 
+\begin{frame}{Janela expansiva diária}
+\footnotesize
+\bolinha{1}\; \destaque{Alvo}\par
+Retorno do pregão seguinte menos o CDI.\par\medskip
+\bolinha{2}\; \destaque{Entradas}\par
+As mesmas 16 features, calculadas em janelas móveis (1 mês $=$ 21 pregões). A LSTM e a BiLSTM leem os últimos 20 pregões.\par\medskip
+\bolinha{3}\; \destaque{A cada pregão do teste (165)}\par
+Os pesos são reestimados com todas as observações anteriores, desde jul/2020, e o modelo prevê só o pregão seguinte.\par\medskip
+\begin{block}{Diferença para o mensal}
+  \scriptsize Os hiperparâmetros do MLP e do SVR e o número de épocas são escolhidos \textbf{uma vez}, na validação anterior ao teste, e ficam fixos. Refazer a busca a cada pregão seria caro demais.
+\end{block}
+\end{frame}
+
 \section{Resultados}
 
-\begin{frame}{Resultados --- previsão mensal com janela expansiva}
+\begin{frame}{Resultados --- previsão mensal e diária com janela expansiva}
 \centering\scriptsize\renewcommand{\arraystretch}{1.18}
-\begin{tabular}{lrrrrr}
-  \linhacab \celcab{MODELO} & \celcab{R$^2$} & \celcab{R$^2_{\mathrm{zero}}$} & \celcab{RANK IC} & \celcab{CORR.} & \celcab{INCLIN.}\\
-  Regressão linear & $-0{,}108$ & $-0{,}102$ & $-0{,}107$ & $-0{,}31$ & $-2{,}16$\\
-  MLP & $-0{,}030$ & $-0{,}024$ & $-0{,}021$ & $-0{,}06$ & $-0{,}51$\\
-  SVR & $-0{,}075$ & $-0{,}069$ & $-0{,}012$ & $-0{,}29$ & $-2{,}72$\\
-  Árvore suave & $-0{,}047$ & $-0{,}041$ & $-0{,}072$ & $-0{,}25$ & $-3{,}10$\\
-  Floresta suave & $-0{,}014$ & $-0{,}008$ & $-0{,}056$ & $-0{,}06$ & $-0{,}92$\\
-  LSTM & $-0{,}022$ & $-0{,}017$ & $-0{,}015$ & $-0{,}02$ & $-0{,}19$\\
-  BiLSTM & $-0{,}101$ & $-0{,}096$ & $0{,}002$ & $-0{,}18$ & $-0{,}94$\\
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrrr}
+  \linhacab & \multicolumn{2}{c}{\celcab{R$^2$}} & \multicolumn{2}{c}{\celcab{R$^2_{\mathrm{zero}}$}} & \multicolumn{2}{c}{\celcab{RANK IC}} & \multicolumn{2}{c}{\celcab{CORR.}} & \multicolumn{2}{c}{\celcab{INCLIN.}}\\
+  \linhacab \celcab{MODELO} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia} & \celcab{mês} & \celcab{dia}\\
+  Regressão linear & $-0{,}108$ & $-0{,}0040$ & $-0{,}102$ & $-0{,}0038$ & $-0{,}107$ & $-0{,}006$ & $-0{,}31$ & $-0{,}01$ & $-2{,}16$ & $-0{,}18$\\
+  MLP & $-0{,}030$ & $-0{,}0012$ & $-0{,}024$ & $-0{,}0010$ & $-0{,}020$ & $0{,}017$ & $-0{,}06$ & $0{,}01$ & $-0{,}51$ & $0{,}26$\\
+  SVR & $-0{,}075$ & $-0{,}0064$ & $-0{,}069$ & $-0{,}0062$ & $-0{,}012$ & $0{,}014$ & $-0{,}29$ & $0{,}01$ & $-2{,}72$ & $0{,}12$\\
+  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $-0{,}041$ & $-0{,}0007$ & $-0{,}072$ & $0{,}003$ & $-0{,}25$ & $-0{,}01$ & $-3{,}10$ & $-0{,}40$\\
+  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $-0{,}008$ & $0{,}0001$ & $-0{,}056$ & $0{,}002$ & $-0{,}06$ & $0{,}01$ & $-0{,}92$ & $0{,}42$\\
+  LSTM & $-0{,}022$ & $-0{,}0028$ & $-0{,}017$ & $-0{,}0026$ & $-0{,}015$ & $0{,}010$ & $-0{,}02$ & $0{,}00$ & $-0{,}19$ & $0{,}02$\\
+  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $-0{,}096$ & $-0{,}0003$ & $0{,}002$ & $0{,}007$ & $-0{,}18$ & $0{,}03$ & $-0{,}94$ & $0{,}44$\\
   \midrule
-  Prever zero (referência) & $-0{,}006$ & $0{,}000$ & --- & --- & ---\\
+  Prever zero & $-0{,}006$ & $-0{,}0002$ & $0$ & $0$ & --- & --- & --- & --- & --- & ---\\
   \bottomrule
-\end{tabular}\par
-\legenda{Teste: mai a nov/2026. R$^2$ negativo: prever a média do teste teria errado menos; R$^2_{\mathrm{zero}}$ compara com prever zero. INCLIN.: regressão do real sobre o previsto (1 = bem calibrado). Uma semente.}
+\end{tabular}}\par
+\legenda{Teste: 7 meses (mensal) e 165 pregões (diário). R$^2$ negativo: prever a média do teste teria errado menos; R$^2_{\mathrm{zero}}$ compara com prever zero. INCLIN.: regressão do real sobre o previsto (1 = bem calibrado). Uma semente.}
 \vspace{3pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Nenhum modelo supera prever zero.} A floresta é a que fica mais perto. A correlação entre previsto e real é negativa em todos: no período de teste, a relação aprendida não se manteve.
+  \scriptsize \textbf{No mensal, nenhum modelo supera prever zero. No diário, todos ficam praticamente empatados com zero} (só a floresta fica acima, por 0{,}0001). A correlação entre previsto e real é negativa no mensal e quase nula no diário.
 \end{block}
 \end{frame}
 
@@ -434,13 +449,23 @@ A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é co
 \legenda{Teste com janela expansiva. Cada ponto é a média entre os ativos em uma data $t$ (mês ou pregão); o retorno é o do período seguinte.}
 \end{frame}
 
-\begin{frame}{Carteira simulada --- estimado $\times$ o que aconteceu}
+\begin{frame}{Carteira simulada mensal --- estimado $\times$ o que aconteceu}
 \centering
 \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{img/carteira_mensal.png}
 \legenda{R\$ 100.000 no início do teste. A cada mês, compra em pesos iguais os 10\% de ações com maior retorno previsto pelo modelo reestimado naquele mês. Estimado: previstos $+$ CDI; o que aconteceu: realizados $+$ CDI. Sem custos nem impostos.}
 \vspace{2pt}
 \begin{block}{Leitura}
   \scriptsize \textbf{Todos os modelos prometiam ganhar do CDI e nenhum ganhou.} Estimado entre R\$ 110 mil e R\$ 125 mil; realizado entre R\$ 76 mil (BiLSTM) e R\$ 103 mil (MLP), contra R\$ 108 mil no CDI e R\$ 95 mil no mercado. São só 7 meses.
+\end{block}
+\end{frame}
+
+\begin{frame}{Carteira simulada diária --- estimado $\times$ o que aconteceu}
+\centering
+\includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{img/carteira_diario.png}
+\legenda{R\$ 100.000 no início do teste. A cada pregão, compra em pesos iguais os 10\% de ações com maior retorno previsto. Estimado: previstos $+$ CDI; o que aconteceu: realizados $+$ CDI. Sem custos nem impostos.}
+\vspace{2pt}
+\begin{block}{Leitura}
+  \scriptsize \textbf{Nenhum modelo ganhou do CDI (R\$ 109 mil).} Estimado entre R\$ 116 mil e R\$ 164 mil; realizado entre R\$ 61 mil (linear) e R\$ 93 mil (SVR). Grande parte da perda vem de um único pregão no fim de outubro, e trocar a carteira todo dia teria custos que não estão na conta.
 \end{block}
 \end{frame}
 
@@ -479,23 +504,26 @@ A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é co
 \section{Apêndice --- erro por modelo}
 
 \begin{frame}{Erro de previsão do retorno por modelo --- teste}
-\centering\scriptsize\renewcommand{\arraystretch}{1.45}
-\begin{tabular}{|l|c|}
+\centering\scriptsize\renewcommand{\arraystretch}{1.55}\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|cc|cc|cc|}
   \hline
-  \linhacab \celcab{MODELOS} & \celcab{FIGURA DE MÉRITO: RMSE DO RETORNO MENSAL}\\ \hline
-  Regressão linear (baseline) & $16{,}49\% \pm 7{,}76\%$\\ \hline
-  MLP & $16{,}10\% \pm 6{,}92\%$\\ \hline
-  SVR & $16{,}30\% \pm 7{,}50\%$\\ \hline
-  Árvore suave & $16{,}15\% \pm 7{,}25\%$\\ \hline
-  Floresta suave & $15{,}98\% \pm 6{,}90\%$\\ \hline
-  LSTM & $15{,}94\% \pm 7{,}23\%$\\ \hline
-  BiLSTM & $16{,}32\% \pm 8{,}07\%$\\ \hline
-  \textit{Prever zero (referência)} & $15{,}97\% \pm 6{,}70\%$\\ \hline
-\end{tabular}\par
-\legenda{Janela expansiva. RMSE calculado em cada mês do teste; média $\pm$ desvio-padrão entre os 7 meses. Menor é melhor.}
+  \linhacab & \multicolumn{2}{c|}{\celcab{R$^2$}} & \multicolumn{2}{c|}{\celcab{ERRO (RMSE, \%)}} & \multicolumn{2}{c|}{\celcab{CARTEIRA: ESTIMADO $\to$ REAL (R\$ MIL)}}\\
+  \linhacab \celcab{MODELO} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário} & \celcab{mensal} & \celcab{diário}\\ \hline
+  Linear & $-0{,}108$ & $-0{,}0040$ & $16{,}49 \pm 7{,}76$ & $3{,}01 \pm 2{,}22$ & $118{,}5 \to 78{,}8$ & $128{,}9 \to 61{,}3$\\ \hline
+  MLP & $-0{,}030$ & $-0{,}0012$ & $16{,}10 \pm 6{,}92$ & $3{,}00 \pm 2{,}22$ & $114{,}0 \to 103{,}1$ & $142{,}4 \to 68{,}5$\\ \hline
+  SVR & $-0{,}075$ & $-0{,}0064$ & $16{,}30 \pm 7{,}50$ & $3{,}01 \pm 2{,}22$ & $109{,}9 \to 93{,}5$ & $164{,}4 \to 92{,}6$\\ \hline
+  Árvore suave & $-0{,}047$ & $-0{,}0010$ & $16{,}15 \pm 7{,}25$ & $3{,}01 \pm 2{,}21$ & $114{,}6 \to 92{,}2$ & $116{,}4 \to 66{,}5$\\ \hline
+  Floresta suave & $-0{,}014$ & $-0{,}0002$ & $15{,}97 \pm 6{,}90$ & $3{,}01 \pm 2{,}21$ & $111{,}6 \to 95{,}9$ & $116{,}3 \to 70{,}7$\\ \hline
+  LSTM & $-0{,}022$ & $-0{,}0028$ & $15{,}94 \pm 7{,}23$ & $3{,}01 \pm 2{,}22$ & $115{,}3 \to 90{,}3$ & $140{,}3 \to 73{,}6$\\ \hline
+  BiLSTM & $-0{,}101$ & $-0{,}0006$ & $16{,}32 \pm 8{,}06$ & $3{,}00 \pm 2{,}22$ & $124{,}9 \to 75{,}9$ & $148{,}4 \to 63{,}1$\\ \hline
+  \textit{Prever zero} & $-0{,}006$ & $-0{,}0002$ & $15{,}97 \pm 6{,}70$ & $3{,}01 \pm 2{,}21$ & --- & ---\\ \hline
+\end{tabular}}\par
+\smallskip
+\legenda{Janela expansiva, teste. RMSE calculado em cada data; média $\pm$ desvio-padrão entre as datas (7 meses; 165 pregões). Carteira: 10\% de maiores previstos, R\$ 100 mil iniciais, sem custos. CDI no período: R\$ 107{,}9 mil (mensal) e 109{,}0 mil (diário).}
 \vspace{3pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{Os modelos têm praticamente o mesmo erro de prever zero.} As diferenças entre eles são muito menores que o desvio-padrão.
+  \scriptsize \textbf{O erro dos modelos é praticamente o de prever zero, e nenhuma carteira superou o CDI.} Mensal e diário não se comparam entre si no RMSE: o horizonte muda a escala do retorno.
 \end{block}
 \end{frame}
 
@@ -975,46 +1003,88 @@ A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é co
 
 \section{Apêndice --- real x estimado por modelo}
 
-\begin{frame}{Real $\times$ estimado --- Regressão linear}
+\begin{frame}{Real $\times$ estimado --- Regressão linear, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_linear_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- MLP}
+\begin{frame}{Real $\times$ estimado --- Regressão linear, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_linear_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- MLP, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_mlp_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- SVR}
+\begin{frame}{Real $\times$ estimado --- MLP, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_mlp_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- SVR, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_svr_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- Árvore suave}
+\begin{frame}{Real $\times$ estimado --- SVR, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_svr_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- Árvore suave, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_arvore_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- Floresta suave}
+\begin{frame}{Real $\times$ estimado --- Árvore suave, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_arvore_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- Floresta suave, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_floresta_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- LSTM}
+\begin{frame}{Real $\times$ estimado --- Floresta suave, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_floresta_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- LSTM, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_lstm_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
 \end{frame}
 
-\begin{frame}{Real $\times$ estimado --- BiLSTM}
+\begin{frame}{Real $\times$ estimado --- LSTM, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_lstm_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- BiLSTM, mensal}
 \centering
 \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_bilstm_mensal.png}
 \legenda{Janela expansiva, teste. Série: média entre os ativos em cada mês $t$.}
+\end{frame}
+
+\begin{frame}{Real $\times$ estimado --- BiLSTM, diário}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{img/aval_bilstm_diario.png}
+\legenda{Janela expansiva, teste. Série: média entre os ativos em cada pregão $t$.}
 \end{frame}
 
 \end{document}
