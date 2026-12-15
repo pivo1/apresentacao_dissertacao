@@ -385,6 +385,28 @@
 \smallskip\legenda{Todos em PyTorch. Fundamentação teórica e parâmetros completos no apêndice.}
 \end{frame}
 
+\begin{frame}{Os 7 modelos --- parâmetros resumidos}
+\centering\scriptsize\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{0.14\textwidth}p{0.34\textwidth}p{0.28\textwidth}p{0.18\textwidth}@{}}
+  \linhacab \celcab{MODELO} & \celcab{ESTRUTURA} & \celcab{TREINAMENTO} & \celcab{CALIBRAÇÃO}\\
+  Regressão linear & 16 coeficientes e intercepto; sem regularização & Mínimos quadrados & Nenhuma\\
+  \midrule
+  MLP & NN1 a NN5: 1 a 5 camadas ocultas (32, 16, 8, 4, 2), ReLU & SGD com Nesterov; lote 200; até 2000 épocas & Optuna: arquitetura, L2, taxa e momentum\\
+  \midrule
+  SVR & RBF aproximado por 256 features de Fourier & Adam 0{,}01; lote 200; até 500 épocas & Optuna: $C$, $\varepsilon$ e gamma\\
+  \midrule
+  Árvore suave & Profundidade 4: 15 nós e 16 folhas & Adam 0{,}001; lote 256; até 200 épocas & Fixa\\
+  \midrule
+  Floresta suave & 10 árvores de profundidade 4, com 8 das 16 features cada & Adam 0{,}001; lote 256; até 200 épocas & Fixa\\
+  \midrule
+  LSTM & 1 camada com 32 unidades; janela de 6 meses ou 20 pregões & Adam 0{,}001; lote 256 (diário: 1024); até 100 épocas & Fixa\\
+  \midrule
+  BiLSTM & Como a LSTM, com 32 unidades em cada sentido & Como a LSTM & Fixa\\
+  \bottomrule
+\end{tabular}\par
+\smallskip\legenda{Semente 42; perda MSE (SVR: $\varepsilon$-insensível). Árvore, floresta, LSTM e BiLSTM: \textit{weight decay} $10^{-4}$. Calibração (50 tentativas no mensal, 20 no diário) e número de épocas: refeitos a cada mês; no diário, fixos durante o teste.}
+\end{frame}
+
 \begin{frame}{Janela expansiva mensal: o modelo é alimentado com os dados novos}
 \scriptsize
 A cada mês do teste, como aconteceria na prática: (1) usa tudo o que já é conhecido; (2) os 8 meses mais recentes servem de validação; (3) com os hiperparâmetros ou o número de épocas escolhidos, reestima os pesos com treino $+$ validação; (4) prevê só o mês seguinte e avança.\par
