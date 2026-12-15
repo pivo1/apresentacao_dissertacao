@@ -36,8 +36,7 @@
 \newcommand{\Roos}{R^2_{\mathrm{OOS}}}
 \newcommand{\Rc}{R^2_{\mathrm{c}}}
 
-\title{Previsão do retorno em excesso de ações da B3 com aprendizado de máquina:\\
-evidência em janela expansiva, mensal e diária}
+\title{Previsão do retorno em excesso de ações da B3 com aprendizado de máquina}
 \author{Pedro Ivo\\
 \small Programa de Engenharia Elétrica (PEE/COPPE), Universidade Federal do Rio de Janeiro}
 \date{Dezembro de 2026}
@@ -66,7 +65,7 @@ Este trabalho avalia se modelos não lineares de aprendizado de máquina preveem
 
 Prever o retorno de ações individuais é um problema central de finanças: a previsão serve tanto para testar o que explica a diferença de retornos entre ativos quanto para montar carteiras. Nos últimos anos, uma literatura crescente aplica aprendizado de máquina a esse problema. \citet{gu2020empirical} comparam métodos lineares regularizados, árvores e redes neurais na previsão mensal de ações americanas com 94 características e relatam ganhos dos métodos não lineares, em especial das redes neurais, ainda que o $R^2$ mensal seja pequeno. Trabalhos posteriores exploram a estimação do fator estocástico de desconto com redes profundas \citep{chen2024deep}, o uso de árvores no apreçamento de ativos \citep{bryzgalova2025asset} e o desempenho de modelos com mais parâmetros que observações \citep{kelly2024virtue}.
 
-Não é óbvio que esses resultados valham em mercados menores. A B3 tem muito menos ativos líquidos que o mercado americano, uma história mais curta na amostra e, neste trabalho, apenas variáveis de preço, volume e câmbio. \carencia{levantar a literatura brasileira sobre previsão de retornos com aprendizado de máquina e sobre o desempenho de fatores na B3 (por exemplo, o NEFIN-USP), para posicionar a contribuição}
+Não é óbvio que esses resultados valham em mercados menores. A B3 tem muito menos ativos líquidos que o mercado americano, uma história mais curta na amostra e, neste trabalho, apenas variáveis de preço, volume e câmbio. A evidência existente para a B3, discutida na Seção~\ref{sec:ref}, é escassa e mista.
 
 Este trabalho investiga a pergunta: \emph{modelos não lineares preveem melhor que a regressão linear o retorno em excesso das ações líquidas da B3?} As contribuições são:
 \begin{enumerate}
@@ -87,6 +86,8 @@ O arcabouço seguido é o de \citet{gu2020empirical}: o retorno em excesso esper
   \label{eq:gstar}
 \end{equation}
 única para todos os ativos e períodos. Estimar uma função comum, em vez de uma por ativo, empilha os dados e estabiliza a estimativa, já que a série de cada ativo é curta e ruidosa. Aqui o artigo de \citet{gu2020empirical} é uma referência metodológica entre várias: dele vêm a forma do problema, a família das arquiteturas de redes de uma a cinco camadas e a convenção do $R^2$ fora da amostra; o desenho dos dados, o protocolo de reestimação, as árvores suaves e as redes recorrentes seguem outras fontes, citadas na Seção~\ref{sec:modelos}.
+
+\paragraph{Evidência para o Brasil.} Para a B3, a literatura é menor. \citet{varga2016cross} examinam, com retornos mensais de julho de 1999 a junho de 2015, o poder explicativo de características das firmas (tamanho, valor contábil sobre mercado, alavancagem e lucro sobre preço) e do momentum, e relatam que o valor contábil sobre mercado e o momentum capturam parte da variação dos retornos médios, com intensidades diferentes entre subperíodos. Com aprendizado de máquina, \citet{possatto2022painting} constrói estratégias comprada e vendida com modelos baseados em árvores e dados fundamentalistas e reporta retorno anual esperado fora da amostra de 26,4\% e índice de Sharpe de 0,50. \citet{guimaraes2025man} aplicam modelos lineares, penalizados, árvores, redes neurais e combinações, em esquema \textit{walk-forward}, a um painel de 46.312 observações mensais e cerca de cem características de ações no Brasil; relatam carteiras com retorno ajustado ao risco superior ao de \textit{benchmarks}, ressalvando que o desempenho fora da amostra pode enfrentar períodos de baixa previsibilidade. Já \citet{santos2024otimizacao}, em dissertação com 202 empresas da B3 e janela expansiva, compara \textit{Random Forest}, árvores com \textit{boosting}, redes neurais e regressão linear, e conclui que os modelos estudados não superaram de forma significativa a média histórica dos retornos durante um choque exógeno. Estudos com redes neurais em escala menor incluem o de \citet{iglesias2018stock}, com 20 ações do Ibovespa em frequência intradiária, e o de \citet{felizardo2019study}, sobre a arquitetura de redes para uma ação. Esses trabalhos diferem do presente em dados (vários usam fundamentos ou cerca de cem características), horizonte e desenho de avaliação, de modo que não se comparam diretamente aos números deste artigo.
 
 \begin{table}[t]
 \centering\small
@@ -154,7 +155,7 @@ em que $P$ é o preço ajustado e o produto capitaliza o CDI diário sobre os pr
 
 \subsection{Características}
 
-As 16 características são calculadas só com informação até o fim do período $t$ e prevêem $Y_{i,t+1}$ (Tabela~\ref{tab:features}). Reúnem momentum e reversão, risco, volume e liquidez, setor e câmbio, e se inspiram nas características de preço e volume de \citet{gu2020empirical}; as de natureza fundamentalista do artigo original não são usadas. \carencia{conferir a correspondência de cada característica com a do apêndice de Gu, Kelly e Xiu (2020) e citar as fontes originais de momentum, iliquidez e demais}
+As 16 características são calculadas só com informação até o fim do período $t$ e prevêem $Y_{i,t+1}$ (Tabela~\ref{tab:features}). Reúnem momentum e reversão, risco, volume e liquidez, setor e câmbio, e se inspiram nas características de preço e volume de \citet{gu2020empirical}; as de natureza fundamentalista do artigo original não são usadas. Para a maior parte delas, a Tabela~\ref{tab:features} cita o trabalho que estuda a relação da característica com o retorno das ações. \carencia{fonte original de \var{chmom}, \var{amplitude} e \var{retorno\_dolar}, e conferência da correspondência com o apêndice de Gu, Kelly e Xiu (2020)}
 
 \begin{table}[t]
 \centering\small
@@ -163,25 +164,25 @@ As 16 características são calculadas só com informação até o fim do perío
 \begin{tabular}{@{}p{0.2\textwidth}p{0.72\textwidth}@{}}
 \toprule
 \multicolumn{2}{@{}l}{\textbf{Momentum e reversão}}\\
-\var{reversao\_1m} & Retorno do próprio mês (reversão de curto prazo).\\
-\var{momentum\_3m, 6m, 12m} & Retorno acumulado de $t{-}2$, $t{-}5$ e $t{-}11$ até $t{-}1$.\\
+\var{reversao\_1m} & Retorno do próprio mês (reversão de curto prazo) \citep{jegadeesh1990evidence}.\\
+\var{momentum\_3m, 6m, 12m} & Retorno acumulado de $t{-}2$, $t{-}5$ e $t{-}11$ até $t{-}1$ \citep{jegadeesh1993returns}.\\
 \var{chmom} & \var{momentum\_6m} atual menos o de seis meses antes.\\
 \midrule
 \multicolumn{2}{@{}l}{\textbf{Risco}}\\
-\var{maxret} & Maior retorno diário do mês.\\
+\var{maxret} & Maior retorno diário do mês \citep{bali2011maxing}.\\
 \var{retvol} & Desvio-padrão dos retornos diários do mês.\\
-\var{beta} & Sensibilidade ao mercado em 126 pregões.\\
-\var{idiovol} & Desvio-padrão dos resíduos da regressão do \var{beta}.\\
+\var{beta} & Sensibilidade ao mercado em 126 pregões \citep{fama1973risk}.\\
+\var{idiovol} & Desvio-padrão dos resíduos da regressão do \var{beta} \citep{ang2006cross}.\\
 \var{amplitude} & Média diária de (máximo $-$ mínimo)/fechamento.\\
 \midrule
 \multicolumn{2}{@{}l}{\textbf{Volume e liquidez}}\\
-\var{dolvol} & Logaritmo do volume financeiro médio diário.\\
-\var{std\_dolvol} & Desvio-padrão do logaritmo do volume diário.\\
-\var{amihud} & Logaritmo da média de $|$retorno$|$/volume financeiro.\\
-\var{zerotrade} & Fração dos pregões sem negócio.\\
+\var{dolvol} & Logaritmo do volume financeiro médio diário \citep{brennan1998alternative}.\\
+\var{std\_dolvol} & Desvio-padrão do logaritmo do volume diário \citep{chordia2001trading}.\\
+\var{amihud} & Logaritmo da média de $|$retorno$|$/volume financeiro \citep{amihud2002illiquidity}.\\
+\var{zerotrade} & Fração dos pregões sem negócio \citep{liu2006liquidity}.\\
 \midrule
 \multicolumn{2}{@{}l}{\textbf{Setor e câmbio}}\\
-\var{indmom} & Média do \var{momentum\_12m} das outras ações do setor.\\
+\var{indmom} & Média do \var{momentum\_12m} das outras ações do setor \citep{moskowitz1999industries}.\\
 \var{retorno\_dolar} & Variação da PTAX de venda no mês (igual para todos os ativos).\\
 \bottomrule
 \end{tabular}
@@ -378,7 +379,7 @@ O teste inclui um evento extremo. No pregão de 26/10/2026, o primeiro após o s
 
 \paragraph{O que os resultados indicam.} Nesta amostra, os modelos não lineares não superam a regressão linear de forma consistente, mas também não superam a previsão zero, de modo que a ausência de vantagem sobre a linear convive com a ausência de qualquer poder preditivo demonstrado. No mensal, os modelos de menor erro (floresta suave, LSTM, MLP) têm erro quase igual ao de prever zero, e as previsões médias da Figura~\ref{fig:real} ficam coladas a zero, sem evidência de que captem estrutura; a regressão linear, sem regularização, é a pior no $\Roos$. No diário, as diferenças são de ordem $10^{-3}$ do $R^2$, indistinguíveis de zero sem teste formal.
 
-\paragraph{Por que o resultado pode diferir do americano.} Algumas hipóteses, não testadas aqui, são coerentes com o contraste da Tabela~\ref{tab:comparacao}: o universo é de cerca de 114 ativos por mês, contra dezenas de milhares; o histórico é de aproximadamente seis anos; e as características são só de preço, volume e câmbio, sem fundamentos. Com tão poucas observações, modelos com milhares de parâmetros (LSTM, BiLSTM, floresta) têm muito mais flexibilidade que dados. \carencia{discutir à luz de \citet{kelly2024virtue} apenas se a leitura da hipótese de ``virtude da complexidade'' for conferida na fonte}
+\paragraph{Por que o resultado pode diferir do americano.} Algumas hipóteses, não testadas aqui, são coerentes com o contraste da Tabela~\ref{tab:comparacao}: o universo é de cerca de 114 ativos por mês, contra dezenas de milhares; o histórico é de aproximadamente seis anos; e as características são só de preço, volume e câmbio, sem fundamentos. Com tão poucas observações, modelos com milhares de parâmetros (LSTM, BiLSTM, floresta) têm flexibilidade comparável ao número de dados: a LSTM tem 6.433 parâmetros, e o primeiro passo mensal treina com cerca de 7 mil observações. \citet{kelly2024virtue} mostram, em teoria e na previsão do retorno do mercado americano, que modelos com mais parâmetros que observações podem prever melhor que modelos simples. Esse resultado não se transfere automaticamente a este trabalho, porque trata do retorno agregado do mercado, e não de ações individuais, e porque os modelos aqui têm regularização modesta (\textit{weight decay} e parada antecipada); configurações com muito mais parâmetros que observações não foram testadas.
 
 \paragraph{Limitações.}
 \begin{itemize}
