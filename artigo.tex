@@ -139,6 +139,29 @@ A autocorrelação (ACF) do retorno em excesso mensal (Figura~\ref{fig:acf}), ca
 \label{fig:acf}
 \end{figure}
 
+A Figura~\ref{fig:hist} mostra a distribuição do retorno em excesso em todas as observações da modelagem (8.767 ativo-mês e 181.079 ativo-dia). A distribuição não é normal: o pico é mais alto e as caudas são mais pesadas, com assimetria positiva. O teste de Jarque--Bera, cuja hipótese nula é assimetria zero e curtose 3, rejeita a normalidade nos dois horizontes (Tabela~\ref{tab:jb}). Com tantas observações a rejeição era esperada, e o que informa é o tamanho do desvio: a curtose é 43,4 no mensal e 104,5 no diário, contra 3 da normal. Os retornos extremos têm peso: no mensal, o mínimo é $-97\%$ e o máximo, $+291\%$. Isso afeta a leitura das métricas quadráticas ($\Roos$, RMSE), sensíveis a poucas observações grandes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{img/histograma_alvo.png}
+\caption{Histograma do retorno em excesso (retorno simples menos CDI do período seguinte) dos ativos elegíveis, em todo o período da modelagem (mensal: junho de 2020 a outubro de 2026). A curva é a normal com a mesma média e o mesmo desvio-padrão. Os eixos cortam as caudas (0,4\% das observações no mensal e 0,3\% no diário).}
+\label{fig:hist}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Teste de normalidade de Jarque--Bera do retorno em excesso.}
+\label{tab:jb}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & $n$ & Média & Desvio & Assimetria & Curtose & Jarque--Bera ($p$)\\
+\midrule
+Mensal & 8.767 & $-0{,}44\%$ & $14{,}26\%$ & 2,61 & 43,4 & 607.435 ($<0{,}001$)\\
+Diário & 181.079 & $-0{,}03\%$ & $3{,}00\%$ & 0,60 & 104,5 & 77.779.261 ($<0{,}001$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Metodologia}
 \label{sec:metodo}
 

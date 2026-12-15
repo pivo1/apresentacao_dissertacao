@@ -251,11 +251,18 @@
 
 \begin{frame}{EDA --- distribuição do retorno em excesso}
 \centering
-\includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{img/histograma_alvo.png}\par
-\legenda{Todas as observações usadas na modelagem (ativos elegíveis): 8.767 ativo-mês (jun/2020 a out/2026) e 181.079 ativo-dia. Retorno em excesso $=$ retorno simples $-$ CDI do período seguinte. A curva é a normal com a mesma média e o mesmo desvio-padrão. Os eixos cortam as caudas (0{,}4\% e 0{,}3\% das observações ficam fora).}
+\includegraphics[width=\textwidth,height=0.50\textheight,keepaspectratio]{img/histograma_alvo.png}\par
 \vspace{2pt}
+\scriptsize\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{l|rrrrrr}
+  \linhacab \celcab{TESTE DE NORMALIDADE} & \celcab{n} & \celcab{média} & \celcab{desvio} & \celcab{assimetria} & \celcab{curtose} & \celcab{JARQUE--BERA}\\
+  Mensal & 8.767 & $-0{,}44\%$ & $14{,}26\%$ & $2{,}61$ & $43{,}4$ & $607.435$ ($p<0{,}001$)\\
+  Diário & 181.079 & $-0{,}03\%$ & $3{,}00\%$ & $0{,}60$ & $104{,}5$ & $77.779.261$ ($p<0{,}001$)\\
+\end{tabular}\par
+\legenda{Ativos elegíveis, todo o período da modelagem (mensal: jun/2020 a out/2026). Retorno em excesso $=$ retorno simples $-$ CDI do período seguinte. A curva é a normal com a mesma média e o mesmo desvio. Eixos cortam as caudas (0{,}4\% e 0{,}3\% das observações). Normal: assimetria 0, curtose 3.}
+\vspace{1pt}
 \begin{block}{Leitura}
-  \scriptsize \textbf{A normalidade é rejeitada nos dois horizontes} (Jarque--Bera, $p<0{,}001$): o pico é mais alto e as caudas são mais pesadas que as da normal (curtose 43 no mensal e 105 no diário; normal $=3$), e há assimetria positiva. Com tantas observações, qualquer teste rejeitaria; o que importa é o tamanho do desvio. Mínimo e máximo: $-97\%$ e $+291\%$ no mensal.
+  \scriptsize \textbf{A hipótese de normalidade é rejeitada nos dois horizontes} (Jarque--Bera, $H_0$: assimetria 0 e curtose 3). O pico é mais alto e as caudas mais pesadas que as da normal, com assimetria positiva. Com tantas observações, a rejeição era esperada; o que importa é o tamanho do desvio.
 \end{block}
 \end{frame}
 
